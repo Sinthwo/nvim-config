@@ -63,9 +63,17 @@ local function consume(panel)
     local ok, event = pcall(vim.json.decode, line)
     if ok and type(event) == 'table' then
       if event.event == 'working' then panel.status = 'working'
-      elseif event.event == 'complete' then panel.status = 'finished'; show(panel, false)
+      elseif event.event == 'complete' then
+        panel.status = 'finished'
+        if event.clear_usage == true then panel.tokens = nil end
+        show(panel, false)
       elseif event.event == 'attention' then panel.status = 'attention'; show(panel, false)
-      elseif event.event == 'failed' then panel.status = 'failed'; show(panel, false) end
+      elseif event.event == 'failed' then panel.status = 'failed'; show(panel, false)
+      elseif event.event == 'usage' and type(event.tokens) == 'number' and event.tokens >= 0
+        and ((panel.family == 'Codex' and event.kind == 'total') or (panel.family == 'Claude' and event.kind == 'context')) then
+        panel.tokens = event.tokens
+      elseif event.event == 'usage_unavailable' then panel.tokens = nil
+      end
     end
   end
   redraw()
@@ -92,7 +100,8 @@ local function start(family, dir)
       local quoted = 'node "' .. script:gsub('\\', '/') .. '" claude "' .. panel.event_file:gsub('\\', '/') .. '"'
       local hook = { { hooks = { { type = 'command', command = quoted, timeout = 5 } } } }
       panel.settings_file = vim.fn.tempname() .. '.json'
-      local settings = { hooks = { UserPromptSubmit = hook, Stop = hook, StopFailure = hook, PermissionRequest = hook, Notification = hook } }
+      local status_command = 'node "' .. script:gsub('\\', '/') .. '" claude-status "' .. panel.event_file:gsub('\\', '/') .. '"'
+      local settings = { hooks = { UserPromptSubmit = hook, Stop = hook, StopFailure = hook, PermissionRequest = hook, Notification = hook }, statusLine = { type = 'command', command = status_command } }
       local ok = pcall(vim.fn.writefile, { vim.json.encode(settings) }, panel.settings_file)
       if not ok then cleanup(panel); vim.notify('Could not create Claude hook settings.', vim.log.levels.ERROR); return end
       vim.list_extend(argv, { '--settings', panel.settings_file })
@@ -144,7 +153,11 @@ function M.status()
   local parts = {}
   for _, family in ipairs({ 'Codex', 'Claude' }) do
     local panel = panels[key(family, dir)]
-    if panel then parts[#parts + 1] = family .. ' ' .. panel.status .. ' | tokens —' end
+    if panel then
+      local label = family == 'Codex' and 'total' or 'context'
+      local amount = panel.tokens and tostring(panel.tokens) or '—'
+      parts[#parts + 1] = family .. ' ' .. panel.status .. ' | ' .. label .. ' ' .. amount
+    end
   end
   return table.concat(parts, '  ')
 end

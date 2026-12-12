@@ -53,7 +53,17 @@ local function start_terminal(command, cwd, label, family, index, total)
   mark_scratch_buffer(scratch)
 
   vim.cmd("lcd " .. vim.fn.fnameescape(cwd))
-  vim.cmd("terminal " .. command)
+  local tracking = require("config.ai_grid_usage").prepare(family, vim.fn.exepath(command))
+  if tracking then
+    local job = vim.fn.jobstart(tracking.argv, { term = true, cwd = cwd })
+    if job <= 0 then
+      vim.notify("Could not start " .. family .. " session.", vim.log.levels.ERROR)
+    else
+      require("config.ai_grid_usage").track(vim.api.nvim_get_current_buf(), tracking, index)
+    end
+  else
+    vim.cmd("terminal " .. command)
+  end
 
   local buf = vim.api.nvim_get_current_buf()
 

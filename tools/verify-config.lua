@@ -558,6 +558,12 @@ with_vim(fake, function()
   check(workspaces[1] ~= workspaces[2], "Equally named Java projects have distinct caches")
   filetype()
   eq(workspaces[2], workspaces[3], "Java cache is stable for the same project")
+  local actual
+  fake.uv.fs_stat = function(path) return path:find("jdtls%-java%-25") and {} or nil end
+  package.loaded.jdtls.start_or_attach = function(config) actual = config.cmd end
+  filetype()
+  eq(actual[4], "--java-executable", "Java server uses profile-local JDK when available")
+  check(actual[5]:find("jdtls-java-25", 1, true) ~= nil, "Java server receives the profile-local JDK path")
 end)
 
 -- Check filetype detection and the configured formatting providers.

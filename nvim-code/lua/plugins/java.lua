@@ -40,8 +40,17 @@ local function start_jdtls()
 
   local capabilities = require("blink.cmp").get_lsp_capabilities()
 
+  -- A profile-local JDK can run the language server without changing the
+  -- system Java used by the user's projects.
+  local command = { cmd, "-data", workspace_dir }
+  local java_name = vim.fn.has("win32") == 1 and "java.exe" or "java"
+  local local_java = vim.fs.joinpath(vim.fn.stdpath("data"), "jdks", "jdtls-java-25", "bin", java_name)
+  if (vim.uv or vim.loop).fs_stat(local_java) then
+    vim.list_extend(command, { "--java-executable", local_java })
+  end
+
   jdtls.start_or_attach({
-    cmd = { cmd, "-data", workspace_dir },
+    cmd = command,
     root_dir = root,
     capabilities = capabilities,
     settings = {

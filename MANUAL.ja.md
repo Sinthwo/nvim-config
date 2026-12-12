@@ -306,7 +306,7 @@ prettier-plugin-astro も必要です。整形は引き続き `Space c f` で手
 
 ## AI セッションのワークスペース
 
-`:CodexPrompt` と `:ClaudePrompt` は現在のプロジェクトの下部に各 CLI を開きます。`:Codex_Prompt` と `:Claude_Prompt` は対話用の別名です。`Esc` を2回押してから `:AIHide` を実行するとプロセスを動かしたまま隠せます。元のコマンドで再表示し、`:AIStop` で選択中のプロセスを停止します。Neovim を終了するとプロセスも終了します。Node.js があれば応答後にパネルが再表示され、別タブでは通知されます。正確なトークン数は未対応のため `tokens —` と表示します。この Codex パネルではプロセス固有のフックがグローバルの `notify` 設定を置き換え、他のセッションには影響しません。
+`:CodexPrompt` と `:ClaudePrompt` は現在のプロジェクトの下部に各 CLI を開きます。`:Codex_Prompt` と `:Claude_Prompt` は対話用の別名です。`Esc` を2回押してから `:AIHide` を実行するとプロセスを動かしたまま隠せます。元のコマンドで再表示し、`:AIStop` で選択中のプロセスを停止します。Neovim を終了するとプロセスも終了します。Node.js があれば応答後にパネルが再表示され、別タブでは通知されます。ステータス行は Codex のセッション累計 `total`（応答後に更新）と Claude の現在の入力コンテキスト `context` を表示し、取得できない場合は `—` を表示します。利用枠ではありません。Claude パネルでは独自のステータス行が一時的に置き換わります。この Codex パネルではプロセス固有のフックがグローバルの `notify` 設定を置き換え、他のセッションには影響しません。
 
 外部の [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) または [Claude Code](https://code.claude.com/docs/en/setup) をインストールし、それぞれの案内に従ってサインインしてください。Neovim を起動するターミナルで `codex --version` と `claude --version` を確認します。`Space a c` と `Space a C` は、それぞれ 1 つのターミナルを開きます。次のコマンドは、1 つ以上のセッションを含む専用の **Neovim タブページ** を作成します。
 

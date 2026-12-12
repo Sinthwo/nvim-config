@@ -623,7 +623,10 @@ return {
             "diagnostics",
 
             {
-              function() return require("config.ai_panel").status() end,
+              function()
+                local focused = require("config.ai_grid_usage").status(vim.api.nvim_get_current_buf())
+                return focused ~= "" and focused or require("config.ai_panel").status()
+              end,
               cond = function() return vim.o.columns >= 100 end,
             },
 

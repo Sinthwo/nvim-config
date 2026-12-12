@@ -419,8 +419,14 @@ Claude can also reopen for a permission request. If you switch tabs, a
 notification is shown instead of changing tabs. Codex's panel uses a temporary
 per-process notification override, so the global Codex `notify` command does
 not run for that panel. Other sessions retain their existing settings. The
-status line shows panel state and `tokens —`: reliable interactive token counts
-are not yet available. CLI permissions and approval settings are unchanged.
+status line shows panel state and token usage: Codex `total` is cumulative for
+the session, updated after each response from that session's local transcript;
+Claude `context` is the current context input count, updated by Claude's status
+line. These are different measurements, not account limits. `—` means usage is
+unavailable; for example, Codex may not have a readable transcript. The Claude
+panel temporarily uses its own CLI status line for the counter, overriding any
+custom Claude status line in that panel. CLI permissions and approval settings
+are unchanged.
 
 Install the external [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) and/or
 [Claude Code](https://code.claude.com/docs/en/setup), sign in using their own
