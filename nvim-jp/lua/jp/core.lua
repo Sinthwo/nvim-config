@@ -1,5 +1,12 @@
 local M = {}
 local focus = {}
+local original_laststatus
+local function restore_status_if_finished()
+  if next(focus) == nil and original_laststatus ~= nil then
+    vim.o.laststatus = original_laststatus
+    original_laststatus = nil
+  end
+end
 local function writing_window()
   vim.wo.wrap = true
   vim.wo.linebreak = true
@@ -16,14 +23,15 @@ function M.focus_toggle()
   if focus[id] then
     local previous = focus[id]
     for k,v in pairs(previous.window) do vim.wo[id][k] = v end
-    vim.o.laststatus = previous.laststatus
     focus[id] = nil
+    restore_status_if_finished()
     vim.notify("Focus mode off")
     return
   end
   local old = {}
   for _,k in ipairs({"wrap","linebreak","breakindent","number","relativenumber","signcolumn","cursorline"}) do old[k]=vim.wo[id][k] end
-  focus[id] = {window=old,laststatus=vim.o.laststatus}
+  if next(focus) == nil then original_laststatus = vim.o.laststatus end
+  focus[id] = {window=old}
   writing_window()
   vim.wo.cursorline=false
   vim.o.laststatus=0
@@ -51,7 +59,10 @@ function M.setup()
   vim.cmd.colorscheme("habamax")
   vim.o.statusline=" %{mode()}  %{expand('%:t') == '' ? '[Japanese Writing]' : expand('%:t')} %= %y %l:%c "
   vim.api.nvim_create_autocmd("FileType", {pattern="markdown",callback=writing_window})
-  vim.api.nvim_create_autocmd("WinClosed",{callback=function(e) focus[tonumber(e.match)] = nil end})
+  vim.api.nvim_create_autocmd("WinClosed",{callback=function(e)
+    focus[tonumber(e.match)] = nil
+    restore_status_if_finished()
+  end})
   vim.keymap.set("n", "<leader>jf", M.focus_toggle, {desc="Japanese: focus mode"})
 end
 return M

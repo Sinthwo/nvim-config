@@ -162,8 +162,8 @@ function M.status()
   vim.notify(table.concat({
     "Neovim: " .. version.major .. "." .. version.minor .. "." .. version.patch,
     "Japanese plugin manager: " .. (has_lazy and "loaded" or "unavailable"),
-    "Markdown renderer: " .. (has_render and "available" or "not loaded (open .md)"),
-    "Markdown parser: " .. (parser_ok and "available" or "missing; run :JPMarkdownParsers"),
+    "Markdown renderer: " .. (has_render and "available" or (has_lazy and "not loaded (open .md)" or "optional; run :JPMarkdownInstall")),
+    "Markdown parser: " .. (parser_ok and "available" or (has_lazy and "missing; run :JPMarkdownParsers" or "optional; install Markdown plugins first")),
     "Verified vault: " .. (vault or "none; run :JPSetup"),
     "Obsidian integration: " .. ((vault and vim.fn.has("nvim-0.11") == 1) and "eligible" or "requires Neovim 0.11+ and verified vault"),
   }, "\n"))

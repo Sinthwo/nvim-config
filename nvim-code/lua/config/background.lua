@@ -15,17 +15,13 @@ local uv = vim.uv or vim.loop
 -- PATHS
 -- ============================================
 
-local function normalize(path)
-  if not path or path == "" then
-    return path
-  end
-
-  return vim.fs.normalize(path)
-end
-
-local function background_dir()
-  return require("config.paths").background_dir()
-end
+local paths = require("config.background_paths")
+local normalize = paths.normalize
+local background_dir = paths.root
+local relative_name = paths.relative_name
+local in_background_dir = paths.contains
+local resolve_record = paths.resolve_record
+local make_image = paths.image
 
 local function selected_file()
   return vim.fs.joinpath(
@@ -105,60 +101,6 @@ local function is_image(name)
   local ext = name:lower():match("%.([^.]+)$")
 
   return ext ~= nil and extensions[ext] == true
-end
-
-local function relative_name(path)
-  local root = background_dir()
-
-  if path:sub(1, #root):lower() == root:lower() then
-    local separator = path:sub(
-      #root + 1,
-      #root + 1
-    )
-
-    if separator == "/" or separator == "\\" then
-      return path:sub(#root + 2)
-    end
-  end
-
-  return vim.fn.fnamemodify(path, ":t")
-end
-
-local function in_background_dir(path)
-  local root = background_dir()
-
-  if path:sub(1, #root):lower() ~= root:lower() then
-    return false
-  end
-
-  local separator = path:sub(
-    #root + 1,
-    #root + 1
-  )
-
-  return separator == "/" or separator == "\\"
-end
-
--- Accept older absolute records, but write portable paths for new selections.
-local function resolve_record(path)
-  if not path or path == "" then
-    return nil
-  end
-  if not path:match("^%a:[/\\]") and not path:match("^[/\\]") then
-    path = vim.fs.joinpath(background_dir(), path)
-  end
-  return normalize(path)
-end
-
-local function make_image(path)
-  path = normalize(path)
-
-  return {
-    kind = "image",
-    full = path,
-    name = vim.fn.fnamemodify(path, ":t"),
-    display = relative_name(path),
-  }
 end
 
 -- ============================================

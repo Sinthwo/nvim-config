@@ -194,6 +194,8 @@ Neovim には、移動とコマンド用のノーマルモード、文字入力�
 
 ## 言語サポートと整形
 
+`:checkhealth coding` でプロファイルのパス、依存関係、インストール設定を確認できます。起動前に `$env:NVIM_CODE_AUTO_INSTALL = '0'` を設定すると、言語ツールと Tree-sitter パーサーを `:Mason` と `:TSInstall` で手動管理できます。プラグインの自動インストールは継続します。ツールの自動インストールを戻すには変数を削除してください。
+
 Mason は Neovim のデータディレクトリにツールをインストールします。対応言語とツールは次のとおりです。
 
 | 言語または機能 | ツール | Neovim 外で必要なもの |
@@ -553,9 +555,13 @@ git config user.email 'YOUR_GITHUB_NOREPLY_EMAIL'
 
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-startup.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```

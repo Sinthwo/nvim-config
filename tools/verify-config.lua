@@ -81,7 +81,7 @@ end
 
 local paths = dofile("nvim-code/lua/config/paths.lua")
 package.loaded["config.paths"] = paths
-for _, module in ipairs({ "ai_sessions", "azure", "image_preview", "project", "snacks_extras", "dashboard_logo" }) do
+for _, module in ipairs({ "ai_sessions", "azure", "background_paths", "image_preview", "project", "snacks_extras", "dashboard_logo" }) do
   package.loaded["config." .. module] = dofile("nvim-code/lua/config/" .. module .. ".lua")
 end
 

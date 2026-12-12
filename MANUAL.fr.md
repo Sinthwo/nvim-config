@@ -200,6 +200,8 @@ L’explorateur suit le fichier actif et affiche les fichiers cachés et ceux ig
 
 ## Prise en charge des langages et formatage
 
+`:checkhealth coding` vérifie les chemins du profil, les dépendances et les paramètres d’installation. Pour gérer les outils de langage et les parseurs Tree-sitter manuellement avec `:Mason` et `:TSInstall`, définissez `$env:NVIM_CODE_AUTO_INSTALL = '0'` avant le lancement. Les plugins restent installés automatiquement ; supprimez la variable pour réactiver l’installation automatique des outils.
+
 Mason installe les outils dans le répertoire de données de Neovim. Voici les langages pris en charge et leurs outils :
 
 | Langage ou fonctionnalité | Outils | Prérequis externes à Neovim |
@@ -565,9 +567,13 @@ Depuis le dossier du dépôt dans PowerShell, exécutez les commandes suivantes.
 
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-startup.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```

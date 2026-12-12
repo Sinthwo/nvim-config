@@ -78,14 +78,18 @@ function M.calculate(root)
   end
   local dates=unique_dates(writing_dates)
   report.days=#dates
-  local current=os.time()
+  -- Walk calendar dates at noon so daylight-saving transitions do not skip or
+  -- repeat a date when the local day is shorter or longer than 24 hours.
+  local current=os.date('*t')
+  current.hour,current.min,current.sec,current.isdst=12,0,0,nil
   local i=0
   while true do
-    local date=os.date("%Y-%m-%d",current-i*86400)
+    local date=os.date("%Y-%m-%d",os.time(current))
     if writing_dates[date] then report.streak=report.streak+1
     elseif i==0 then -- An entry yesterday still counts as an active streak.
     else break end
     i=i+1
+    current.day=current.day-1
     if i>36500 then break end
   end
   return report

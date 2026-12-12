@@ -57,6 +57,10 @@ The Romaji column uses common learner Hepburn spelling. In particles, は sounds
 
 ## 25 voiced and semi-voiced Kana
 
+In modern standard Japanese, じ and ぢ are usually pronounced alike, as are
+ず and づ. The spelling depends on the word; the characters are not generally
+interchangeable in writing. Romaji alone does not always identify the spelling.
+
 | Hiragana | Katakana | Romaji |
 | --- | --- | --- |
 | が | ガ | ga |

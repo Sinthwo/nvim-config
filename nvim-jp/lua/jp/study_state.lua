@@ -25,6 +25,67 @@ local function read(path)
     or type(data.cards) ~= 'table' or type(data.reviews) ~= 'table' then
     return nil, 'Invalid study data structure'
   end
+  local function optional_numbers(record, fields)
+    for _, field in ipairs(fields) do
+      local value = record[field]
+      if value ~= nil and (type(value) ~= 'number' or value ~= value or value < 0 or value == math.huge) then
+        return false
+      end
+    end
+    return true
+  end
+  if not optional_numbers(data.lesson, { 'seconds', 'attempts', 'correct' })
+    or (data.lesson.last_activity ~= nil and type(data.lesson.last_activity) ~= 'string') then
+    return nil, 'Invalid lesson statistics'
+  end
+  if data.lesson.mistakes ~= nil then
+    if type(data.lesson.mistakes) ~= 'table' then return nil, 'Invalid lesson mistakes' end
+    for id, count in pairs(data.lesson.mistakes) do
+      if type(id) ~= 'string' or type(count) ~= 'number' or count ~= count or count < 0 or count == math.huge then
+        return nil, 'Invalid lesson mistakes'
+      end
+    end
+  end
+  if data.lesson_days ~= nil then
+    if type(data.lesson_days) ~= 'table' then return nil, 'Invalid lesson days' end
+    for date, active in pairs(data.lesson_days) do
+      if type(date) ~= 'string' or type(active) ~= 'boolean' then return nil, 'Invalid lesson days' end
+    end
+  end
+  if data.daily ~= nil then
+    if type(data.daily) ~= 'table' then return nil, 'Invalid daily statistics' end
+    for date, totals in pairs(data.daily) do
+      if type(date) ~= 'string' or type(totals) ~= 'table'
+        or not optional_numbers(totals, { 'seconds', 'answers', 'practice_answers' }) then
+        return nil, 'Invalid daily statistics'
+      end
+    end
+  end
+  for _, section in ipairs({ 'listening', 'conversation' }) do
+    local stats = data[section]
+    if stats ~= nil and (type(stats) ~= 'table' or not optional_numbers(stats,
+      { 'correct', 'attempts', 'comprehension_correct', 'comprehension_attempts', 'shadowed', 'completed' })) then
+      return nil, 'Invalid ' .. section .. ' statistics'
+    end
+  end
+  if data.listening and data.listening.items ~= nil then
+    if type(data.listening.items) ~= 'table' then return nil, 'Invalid listening history' end
+    for id, entry in pairs(data.listening.items) do
+      if type(id) ~= 'string' or type(entry) ~= 'table' or not optional_numbers(entry, { 'attempts' })
+        or (entry.last_correct ~= nil and type(entry.last_correct) ~= 'boolean') then
+        return nil, 'Invalid listening history'
+      end
+    end
+  end
+  if data.conversation and data.conversation.scenarios ~= nil then
+    if type(data.conversation.scenarios) ~= 'table' then return nil, 'Invalid conversation history' end
+    for id, entry in pairs(data.conversation.scenarios) do
+      if type(id) ~= 'string' or type(entry) ~= 'table'
+        or not optional_numbers(entry, { 'attempts', 'correct', 'completed' }) then
+        return nil, 'Invalid conversation history'
+      end
+    end
+  end
   for id, card in pairs(data.cards) do
     if type(id) ~= 'string' or type(card) ~= 'table' or type(card.due) ~= 'number'
       or type(card.front) ~= 'string' or type(card.back) ~= 'string' or type(card.kind) ~= 'string' then
@@ -107,8 +168,8 @@ function M.update(mutate)
       local function increase(field)
         return math.max(0, (data.lesson[field] or 0) - (previous.lesson[field] or 0))
       end
-      totals.seconds = totals.seconds + increase('seconds')
-      totals.answers = totals.answers + increase('attempts')
+      totals.seconds = (totals.seconds or 0) + increase('seconds')
+      totals.answers = (totals.answers or 0) + increase('attempts')
       data.daily[activity] = totals
     end
     if uv.fs_stat(path) then

@@ -51,7 +51,7 @@ function M.check()
   if require('jp.settings').root() then
     h.ok('Optional Japanese notes directory available')
   else
-    h.info('Optional Obsidian notes: run :JPSetup with an existing vault.')
+    h.info('Optional notes: run :JapaneseWorkspace for a local folder or :JPSetup for an existing Obsidian vault.')
   end
   local settings = require('jp.settings').load()
   if settings.anki.enabled then

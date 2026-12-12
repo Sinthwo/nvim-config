@@ -3,7 +3,7 @@ local map = vim.keymap.set
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
 
 map("n", "<C-s>", "<cmd>write<CR>", { desc = "Save file" })
-map("i", "<C-s>", "<Esc><cmd>write<CR>a", { desc = "Save file" })
+map("i", "<C-s>", "<C-o><cmd>write<CR>", { desc = "Save file" })
 
 map("n", "<C-h>", "<C-w>h", { desc = "Focus left window" })
 map("n", "<C-j>", "<C-w>j", { desc = "Focus lower window" })
@@ -25,10 +25,18 @@ end, { desc = "Close current file" })
 
 map("n", "<leader>bo", function()
   local current = vim.api.nvim_get_current_buf()
+  local retained = {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if buf ~= current and vim.bo[buf].buflisted then
-      pcall(vim.api.nvim_buf_delete, buf, { force = false })
+      local ok = not vim.bo[buf].modified and pcall(vim.api.nvim_buf_delete, buf, { force = false })
+      if not ok then
+        local name = vim.api.nvim_buf_get_name(buf)
+        table.insert(retained, name ~= "" and vim.fn.fnamemodify(name, ":t") or "[No Name]")
+      end
     end
+  end
+  if #retained > 0 then
+    vim.notify("Could not close: " .. table.concat(retained, ", ") .. ". Check for unsaved changes or buffer errors.", vim.log.levels.WARN)
   end
 end, { desc = "Close other files" })
 

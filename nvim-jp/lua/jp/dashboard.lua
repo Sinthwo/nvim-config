@@ -31,8 +31,8 @@ local function period_totals(data, days)
   local seconds, answers, reviews = 0, 0, 0
   for key, totals in pairs(data.daily or {}) do
     if key >= minimum and key <= today then
-      seconds = seconds + totals.seconds
-      answers = answers + totals.answers + (totals.practice_answers or 0)
+      seconds = seconds + (totals.seconds or 0)
+      answers = answers + (totals.answers or 0) + (totals.practice_answers or 0)
     end
   end
   for _, entry in ipairs(data.reviews) do
@@ -78,13 +78,13 @@ function M.progress()
     'Writing and vocabulary notes  :JPProgress  ·  :JPVocabStats',
   })
   if data.listening then
-    lines[#lines + 1] = ('Dictation  %d correct / %d submitted'):format(data.listening.correct, data.listening.attempts)
+    lines[#lines + 1] = ('Dictation  %d correct / %d submitted'):format(data.listening.correct or 0, data.listening.attempts or 0)
     lines[#lines + 1] = ('Listening comprehension  %d/%d  ·  Shadowing  %d completed'):format(
       data.listening.comprehension_correct or 0, data.listening.comprehension_attempts or 0, data.listening.shadowed or 0)
   end
   if data.conversation then
     lines[#lines + 1] = ('Roleplay  %d completed  ·  %d/%d correct'):format(
-      data.conversation.completed, data.conversation.correct, data.conversation.attempts)
+      data.conversation.completed or 0, data.conversation.correct or 0, data.conversation.attempts or 0)
   end
   local grammar = require('jp.grammar')
   local practice = require('jp.practice')
@@ -120,7 +120,23 @@ function M.progress()
 end
 
 function M.show()
-  local stats = summary(state.get())
+  if vim.bo.modified then
+    return vim.notify('Save or discard unsaved changes before showing dashboard',vim.log.levels.WARN)
+  end
+  local data = state.get()
+  local stats = summary(data)
+  local next_action
+  if not data then
+    next_action = 'Study data needs attention: press H for health checks.'
+  elseif cards.summary(data, os.time()).due > 0 then
+    next_action = 'Next: press r to review due flashcards.'
+  elseif not data.lesson.completed then
+    next_action = data.lesson.last_activity and 'Next: press Enter to continue your lesson.'
+      or 'Next: press Enter to start your first lesson.'
+  else
+    next_action = 'Next: press T for today\'s practice.'
+  end
+  local workspace = require('jp.settings').root()
   local items={
     '',
     '   日本語  |  Japanese study',
@@ -128,6 +144,10 @@ function M.show()
   }
   for _, line in ipairs(stats) do items[#items + 1] = '   ' .. line end
   vim.list_extend(items, {
+    '',
+    '   ' .. next_action,
+    workspace and ('   Notes workspace: ' .. workspace) or '   Notes are optional: press u for a local folder or o for an Obsidian vault.',
+    '   Beginner lessons and some practice are in German; writing tools work offline.',
     '',
     '   Enter  Continue beginner lesson  F  Flashcards',
     '   r      Review due cards          P  Study progress',
@@ -148,7 +168,8 @@ function M.show()
     '   m  Mark vocabulary status      p  Writing progress',
     '   b  Vocabulary statistics       a  Prepare one Anki card',
     '   g  Grammar note                k  Kanji note',
-    '   o  Configure vault             h  Help',
+    '   u  Local notes folder          o  Configure vault',
+    '   h  Help                        I  Japanese input help',
     '   R  Markdown appearance        H  Health check',
     '   q  Close dashboard',
     '',
@@ -156,9 +177,6 @@ function M.show()
     '   Japanese input: Win+Space, then IME Hiragana (あ)',
     '',
   })
-  if vim.bo.modified then
-    return vim.notify('Save or discard unsaved changes before showing dashboard',vim.log.levels.WARN)
-  end
   vim.cmd('enew')
   local buf=vim.api.nvim_get_current_buf()
   vim.bo[buf].buftype='nofile'; vim.bo[buf].bufhidden='wipe';vim.bo[buf].swapfile=false
@@ -179,7 +197,7 @@ function M.show()
   map('v','JPVocabAdd');map('l','JPVocabLibrary');map('/','JPVocabSearch');map('m','JPVocabMark')
   map('b','JPVocabStats');map('g','JPGrammar');map('k','JPKanji')
   map('f','JPFind');map('s','JPSearch');map('d','JPDictionary');map('p','JPProgress')
-  map('a','JPAnki');map('o','JPSetup');map('h','JPHelp');map('R','JPMarkdownToggle');map('q','bd!')
+  map('a','JPAnki');map('u','JapaneseWorkspace');map('o','JPSetup');map('h','JPHelp');map('I','JapaneseIME');map('R','JPMarkdownToggle');map('q','bd!')
   vim.api.nvim_set_hl(0,'JPHeader',{link='Title',default=true})
   vim.api.nvim_buf_add_highlight(buf,-1,'JPHeader',1,0,-1)
 end

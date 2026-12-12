@@ -1,6 +1,10 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  if vim.fn.executable("git") ~= 1 then
+    error("Cannot install the plugin manager: Git is not on PATH. Install Git and restart the coding profile.")
+  end
+  vim.api.nvim_echo({ { "First start: installing the plugin manager with Git...", "None" } }, true, {})
   local result = vim.fn.system({
     "git",
     "clone",
@@ -11,7 +15,7 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
   })
 
   if vim.v.shell_error ~= 0 then
-    error("Failed to install lazy.nvim:\n" .. result)
+    error("Could not install the plugin manager. Check network access and Git, then restart Neovim.\n" .. result)
   end
 end
 

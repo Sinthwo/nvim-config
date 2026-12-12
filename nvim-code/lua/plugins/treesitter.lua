@@ -2,7 +2,7 @@ return {
   {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
-    build = ":TSUpdate",
+    build = vim.env.NVIM_CODE_AUTO_INSTALL ~= "0" and ":TSUpdate" or nil,
 
     config = function()
       require("nvim-treesitter").setup({})
@@ -35,6 +35,9 @@ return {
       }
 
       local function install_parsers()
+        if vim.env.NVIM_CODE_AUTO_INSTALL == "0" then
+          return
+        end
         if vim.fn.executable("tree-sitter") == 1 then
           local ok, err = pcall(function()
             require("nvim-treesitter").install(parsers)

@@ -32,9 +32,16 @@ conversation, grammar samples, dictionary lookup and local reviews work with
 the base editor. Use `:JapaneseWorkspace` for a plain Markdown folder or follow
 the steps below for Obsidian.
 
+The dashboard suggests a next action: review due cards first, continue the
+beginner lesson, or open daily practice after completing it. These suggestions
+do not prevent you from choosing another activity. Lessons, reviews and most
+practice do not require a notes folder, plugins, an account, or a network.
+
 1. Run `nvim-jp` in PowerShell after installing and loading the launcher.
-2. Press `o` or run `:JPSetup`. Choose an existing Obsidian vault containing
-   `.obsidian`, confirm the Japanese folder, then restart the profile.
+2. To write notes, press `u` and choose a local folder. Alternatively, press
+   `o` or run `:JPSetup`, select an existing Obsidian vault containing
+   `.obsidian`, and confirm the Japanese folder. Restart the profile to enable
+   the optional Obsidian integration.
 3. Press `j` to start or reopen today's journal. Type `i` to enter Insert mode.
 4. Use `Win+Space` to select the Japanese IME, then select Hiragana mode (あ)
    from its taskbar menu. With Romaji input enabled, type `watashi` to enter わたし,

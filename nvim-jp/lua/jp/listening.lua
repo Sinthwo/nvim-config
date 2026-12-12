@@ -103,7 +103,7 @@ local function record(mode, item, correct)
     stats.items = stats.items or {}
     local key = mode .. '/' .. item.id
     local history = stats.items[key] or { attempts = 0 }
-    history.attempts = history.attempts + 1
+    history.attempts = (history.attempts or 0) + 1
     history.last_correct = correct
     stats.items[key] = history
     if mode == 'shadow' then
@@ -112,8 +112,8 @@ local function record(mode, item, correct)
       stats.comprehension_attempts = (stats.comprehension_attempts or 0) + 1
       if correct then stats.comprehension_correct = (stats.comprehension_correct or 0) + 1 end
     else
-      stats.attempts = stats.attempts + 1
-      if correct then stats.correct = stats.correct + 1 end
+      stats.attempts = (stats.attempts or 0) + 1
+      if correct then stats.correct = (stats.correct or 0) + 1 end
     end
   end)
 end

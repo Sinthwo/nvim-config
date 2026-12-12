@@ -112,7 +112,7 @@ function M.setup()
   cmd("JPMarkdownParsers",function() require("jp.plugins").setup_parsers() end)
   cmd("JPMarkdownToggle",function()
     local ok, render = pcall(require, "render-markdown")
-    if not ok then return vim.notify("Markdown renderer unavailable. Install plugins with :Lazy sync",vim.log.levels.WARN) end
+    if not ok then return vim.notify("Markdown renderer unavailable. Run :JPMarkdownInstall, then open a Markdown note; use :JPMarkdownStatus for details.",vim.log.levels.WARN) end
     render.toggle()
   end)
   cmd("JPHelp",help)

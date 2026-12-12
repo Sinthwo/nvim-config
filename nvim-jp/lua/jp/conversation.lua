@@ -174,9 +174,9 @@ function M.start()
           local scenario_stats = progress.scenarios[scenario.id] or { attempts = 0, correct = 0, completed = 0 }
           progress.scenarios[scenario.id] = scenario_stats
           for _, record in ipairs({ progress, scenario_stats }) do
-            record.attempts = record.attempts + 1
-            if correct then record.correct = record.correct + 1 end
-            if finished then record.completed = record.completed + 1 end
+            record.attempts = (record.attempts or 0) + 1
+            if correct then record.correct = (record.correct or 0) + 1 end
+            if finished then record.completed = (record.completed or 0) + 1 end
           end
         end)
         if not saved then return end

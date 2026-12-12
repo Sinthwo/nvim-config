@@ -52,17 +52,17 @@ function M.quiz()
     {prompt='Kana recognition script'}, function(mode)
       if not mode then return end
       vim.ui.select({'46 basic Kana', '25 voiced/semi-voiced Kana',
-        '33 combined Kana (kya, sha, cha...)', 'All 104 beginner sounds'},
+        '33 combined Kana (kya, sha, cha...)', 'All 104 beginner Kana'},
         {prompt='Choose Kana set'}, function(group_choice)
       if not group_choice then return end
       local pool={}
-      if group_choice=='46 basic Kana' or group_choice=='All 104 beginner sounds' then
+      if group_choice=='46 basic Kana' or group_choice=='All 104 beginner Kana' then
         for _,pair in ipairs(groups) do pool[#pool+1]=pair end
       end
-      if group_choice=='25 voiced/semi-voiced Kana' or group_choice=='All 104 beginner sounds' then
+      if group_choice=='25 voiced/semi-voiced Kana' or group_choice=='All 104 beginner Kana' then
         for _,pair in ipairs(voiced) do pool[#pool+1]=pair end
       end
-      if group_choice=='33 combined Kana (kya, sha, cha...)' or group_choice=='All 104 beginner sounds' then
+      if group_choice=='33 combined Kana (kya, sha, cha...)' or group_choice=='All 104 beginner Kana' then
         for _,pair in ipairs(combinations) do pool[#pool+1]=pair end
       end
       for i=#pool,2,-1 do

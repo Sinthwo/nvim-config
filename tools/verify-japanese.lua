@@ -5,7 +5,8 @@ local function check(value, message) assert(value, message); checks = checks + 1
 local function eq(actual, expected, message)
   check(actual == expected, message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
-local root = vim.fs.joinpath(vim.fn.getcwd(), ".validation", "japanese-" .. vim.fn.getpid())
+-- Process IDs can be reused while previous fixtures still exist.
+local root = vim.fs.joinpath(vim.fn.getcwd(), ".validation", "japanese-" .. vim.fn.getpid() .. '-' .. tostring(vim.uv.hrtime()))
 local config, vault = root .. "/config", root .. "/Vault O'Example"
 vim.fn.mkdir(config .. "/templates", "p")
 vim.fn.mkdir(vault .. "/.obsidian", "p")
@@ -35,6 +36,24 @@ eq(package.loaded["jp.lesson"], nil, "Clean startup leaves lessons lazy-loaded")
 vim.cmd("Japanese")
 eq(vim.bo.filetype, "jp_dashboard", "Offline dashboard opens without a vault")
 check(not vim.uv.fs_stat(root .. "/state"), "Opening dashboard does not create study state")
+local dashboard_text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
+check(dashboard_text:find('start your first lesson', 1, true), 'Dashboard suggests a first lesson')
+check(dashboard_text:find('Notes are optional', 1, true), 'Dashboard explains optional notes setup')
+check(dashboard_text:find('in German', 1, true), 'Dashboard identifies lesson language')
+eq(vim.fn.maparg('u', 'n'):lower(), '<cmd>japaneseworkspace<cr>', 'Dashboard opens local workspace setup')
+vim.cmd('JPMarkdownToggle')
+check(notifications[#notifications]:find(':JPMarkdownInstall', 1, true), 'Missing Markdown renderer gives actionable install guidance')
+vim.cmd('JPMarkdownStatus')
+check(notifications[#notifications]:find('optional; run :JPMarkdownInstall', 1, true), 'Markdown status explains optional installation')
+local dashboard_state = require('jp.study_state')
+local real_get = dashboard_state.get
+dashboard_state.get = function()
+  return { lesson = { step = 2, completed = false }, cards = { sample = { due = 0 } }, reviews = {} }
+end
+vim.cmd('Japanese')
+dashboard_text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
+check(dashboard_text:find('review due flashcards', 1, true), 'Dashboard recommends due reviews first')
+dashboard_state.get = real_get
 vim.cmd("bwipeout")
 local settings = require("jp.settings")
 local paths = require("jp.paths")
@@ -391,6 +410,7 @@ end
 vim.cmd("JapaneseDaily")
 check(daily_labels[2]:find("Grammatik, Kanji und Wortschatz", 1, true), "Daily queue includes all graded exercise types")
 check(daily_labels[4]:find("A1", 1, true), "Daily queue suggests the first unfinished stage")
+check(state.update(function(data) data.conversation = { scenarios = {} } end), 'Older conversation state without counters can be loaded')
 vim.ui.select = function(items, opts, callback)
   local answer_index = opts.prompt:find("Bedanke", 1, true) and 2 or 1
   callback(items[answer_index], answer_index)
@@ -419,6 +439,10 @@ end), "A valid hotel choice takes its branch and completes")
 eq(state.get().conversation.scenarios.hotel.correct, 2, "Both replies in the selected branch are graded")
 
 local listening = require("jp.listening")
+check(state.update(function(data)
+  data.listening = { items = {} }
+  for _, item in ipairs(require('jp.listening_material')) do data.listening.items['dictation/' .. item.id] = {} end
+end), 'Older listening state without counters can be loaded')
 local real_play, spoken = listening.play, nil
 listening.play = function(text, rate, callback)
   eq(rate, -4, "Slow speech is passed to the selected voice")
@@ -517,6 +541,26 @@ vim.fn.writefile({ invalid }, state.path())
 eq(state.get(), nil, "Unrecognized study JSON is surfaced")
 eq(state.update(function(data) data.lesson.step = 1 end), nil, "Invalid study data fails closed")
 eq(vim.fn.readfile(state.path())[1], invalid, "Failed update preserves damaged data for recovery")
+for _, field in ipairs({
+  '"daily":{"2026-01-01":{"answers":"bad"}}',
+  '"lesson_days":{"2026-01-01":"yes"}',
+  '"listening":{"attempts":"bad"}',
+  '"conversation":{"correct":"bad"}',
+  '"listening":{"items":"bad"}',
+  '"listening":{"items":{"dictation/a":{"attempts":"bad"}}}',
+  '"listening":{"items":{"dictation/a":{"last_correct":"yes"}}}',
+  '"conversation":{"scenarios":"bad"}',
+  '"conversation":{"scenarios":{"a":{"attempts":"bad"}}}',
+}) do
+  local damaged = '{"schema":1,"lesson":{"step":1,"completed":false},"cards":{},"reviews":[],' .. field .. '}'
+  vim.fn.writefile({ damaged }, state.path())
+  eq(state.get(), nil, 'Malformed optional study statistics are rejected')
+  eq(state.update(function() end), nil, 'Malformed statistics cannot be overwritten')
+  eq(vim.fn.readfile(state.path())[1], damaged, 'Malformed statistics are preserved for recovery')
+end
+local partial = '{"schema":1,"lesson":{"step":1,"completed":false},"cards":{},"reviews":[],"listening":{"items":{"a":{}}},"conversation":{"scenarios":{"a":{}}}}'
+vim.fn.writefile({ partial }, state.path())
+check(state.get() ~= nil, 'Older optional histories with missing counters remain readable')
 
 -- Inspect the real optional plugin specifications without invoking lazy or Git.
 local specs, lazy_opts

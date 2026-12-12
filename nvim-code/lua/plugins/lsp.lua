@@ -63,7 +63,8 @@ return {
         "tree-sitter-cli",
       },
 
-      run_on_start = true,
+      -- Set NVIM_CODE_AUTO_INSTALL=0 before starting Neovim to manage tools manually.
+      run_on_start = vim.env.NVIM_CODE_AUTO_INSTALL ~= "0",
 
       start_delay = 1000,
 
@@ -686,7 +687,7 @@ return {
     },
 
     opts = {
-      ensure_installed = {
+      ensure_installed = vim.env.NVIM_CODE_AUTO_INSTALL == "0" and {} or {
         "basedpyright",
         "ruff",
         "powershell_es",

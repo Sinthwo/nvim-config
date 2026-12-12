@@ -278,6 +278,13 @@ See [nvim-jdtls](https://github.com/mfussenegger/nvim-jdtls#configuration) for
 Java's server requirements. Your project can target a different Java version.
 Maven and Gradle projects have more complete support than standalone Java files.
 
+Run `:checkhealth coding` for a profile-specific report of paths, dependencies,
+and installation settings. To manage language tools and Tree-sitter parsers
+manually, set `$env:NVIM_CODE_AUTO_INSTALL = '0'` before starting the coding
+profile. Install them with `:Mason` and `:TSInstall` as needed. This setting does
+not disable plugin installation; remove the variable to restore automatic tool
+and parser installation.
+
 Open `:Mason` to check installation progress. You can also install the configured
 tools manually:
 
@@ -749,9 +756,13 @@ or change your active Neovim configuration:
 
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-startup.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```
@@ -761,9 +772,17 @@ tests path handling with sample Windows profiles, wallpaper selection,
 debugger loading, Obsidian settings, parser installation retries, Java caches,
 cloud tools, AI sessions, and preview commands.
 
-These checks simulate plugin behavior. Test interactive features in your normal
-Neovim session as well. The last command loads the WezTerm configuration and
+The startup smoke test uses a plugin-manager double and isolated temporary
+directories; it checks both profiles load, not the actual plugins. Other checks
+also simulate plugin behavior. Test interactive features in your normal Neovim
+session as well. The last command loads the WezTerm configuration and
 prints its keybindings.
+
+To smoke-test coding startup with a locally installed plugin cache, pass its
+`lazy` directory to `tools/verify-startup.ps1 -PluginSource <path>`. The script
+copies that cache to a temporary directory, disables automatic installation, and
+does not modify the original cache. This only exercises startup and does not
+verify every plugin, language server, or interactive feature.
 
 The additional commands verify Japanese note creation and preservation in an isolated test vault, plus PowerShell argument forwarding, profile isolation, environment restoration, and CI launches. They do not activate the launcher in your current shell.
 
