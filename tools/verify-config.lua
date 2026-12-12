@@ -1,7 +1,7 @@
 -- Run from the repository root: nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 -- Test doubles keep these checks independent of plugin downloads and local profiles.
 local real = vim
-package.path = "./nvim/lua/?.lua;" .. package.path
+package.path = "./nvim-code/lua/?.lua;" .. package.path
 local checks = 0
 
 local function check(value, message)
@@ -24,9 +24,9 @@ end
 
 local home = "Q:/Profiles/Test User O'Example"
 local profile = {
-  config = home .. "/AppData/Local/nvim",
-  data = home .. "/AppData/Local/nvim-data",
-  cache = home .. "/AppData/Local/Temp/nvim-data",
+  config = home .. "/AppData/Local/nvim-code",
+  data = home .. "/AppData/Local/nvim-code-data",
+  cache = home .. "/AppData/Local/Temp/nvim-code-data",
 }
 
 local function fake_vim()
@@ -79,14 +79,14 @@ local function with_vim(fake, fn)
   if not ok then error(err, 0) end
 end
 
-local paths = dofile("nvim/lua/config/paths.lua")
+local paths = dofile("nvim-code/lua/config/paths.lua")
 package.loaded["config.paths"] = paths
 for _, module in ipairs({ "ai_sessions", "azure", "image_preview", "project", "snacks_extras", "dashboard_logo" }) do
-  package.loaded["config." .. module] = dofile("nvim/lua/config/" .. module .. ".lua")
+  package.loaded["config." .. module] = dofile("nvim-code/lua/config/" .. module .. ".lua")
 end
 
 -- Syntax checks include the deployed Neovim files and the hidden terminal config.
-local files = real.fn.glob("nvim/**/*.lua", false, true)
+local files = real.fn.glob("nvim-code/**/*.lua", false, true)
 real.list_extend(files, real.fn.glob("nvim-jp/**/*.lua", false, true))
 table.insert(files, "WezTerminal-Config/.wezterm.lua")
 for _, file in ipairs(files) do
@@ -160,7 +160,7 @@ with_vim(fake, function()
   fake.api.nvim_create_user_command = function(name, callback) commands[name] = callback end
   fake.api.nvim_create_autocmd = function(name, opts) events[name] = opts.callback end
   fake.api.nvim_list_uis = function() return {} end
-  local background = dofile("nvim/lua/config/background.lua")
+  local background = dofile("nvim-code/lua/config/background.lua")
   local function select(...)
     choices = { ... }
     background.pick()
@@ -277,7 +277,7 @@ local function wezterm_fixture(environment, selection, existing)
   }, { __index = _G })
   sandbox.dofile = function(path)
     check(path:match("/wezterm_dashboard_logo.lua$"), "WezTerm loads only the dashboard helper")
-    return setfenv(assert(loadfile("nvim/wezterm_dashboard_logo.lua")), sandbox)()
+    return setfenv(assert(loadfile("nvim-code/wezterm_dashboard_logo.lua")), sandbox)()
   end
   local config = setfenv(assert(loadfile("WezTerminal-Config/.wezterm.lua")), sandbox)()
   return { config = config, events = events, watched = watched }
@@ -328,6 +328,8 @@ eq(custom.watched, custom_dir .. "/selected-background.txt", "WezTerm home overr
 test_wallpaper(custom, custom_dir .. "/z.jpg")
 local xdg = wezterm_fixture({ XDG_CONFIG_HOME = "S:/Configs", NVIM_APPNAME = "editor" }, nil, {})
 eq(xdg.watched, "S:/Configs/editor/backgrounds/selected-background.txt", "Alternate app and XDG directory")
+local xdg_default = wezterm_fixture({ XDG_CONFIG_HOME = "S:/Configs" }, nil, {})
+eq(xdg_default.watched, "S:/Configs/nvim-code/backgrounds/selected-background.txt", "WezTerm defaults to coding profile with XDG")
 local fallback = wezterm_fixture({ LOCALAPPDATA = "", NVIM_BACKGROUND_DIR = "" }, nil, {})
 eq(fallback.watched, default_dir .. "/selected-background.txt", "WezTerm home fallback")
 local shell = wezterm_fixture({ PATH = '"T:/Tools With Spaces";R:/Other', ProgramFiles = "R:/Program Files" }, nil, {
@@ -430,7 +432,7 @@ with_vim(fake, function()
     write = function(_, value) signals[#signals + 1] = value end,
     flush = function() end,
   } } }, { __index = _G })
-  setfenv(assert(loadfile("nvim/lua/config/autocmds.lua")), sandbox)()
+  setfenv(assert(loadfile("nvim-code/lua/config/autocmds.lua")), sandbox)()
   local function fire(event) for _, callback in ipairs(events[event] or {}) do callback() end end
   fire("VimEnter")
   check(signals[1]:find("NVIM_ACTIVE=MQ==", 1, true), "Startup signals active Neovim")
@@ -458,7 +460,7 @@ dap.continue = function()
   for _, listener in pairs(dap.listeners.before.launch) do listener() end
   launched = launched + 1
 end
-local debug_specs = dofile("nvim/lua/plugins/debug.lua")
+local debug_specs = dofile("nvim-code/lua/plugins/debug.lua")
 eq(debug_specs[1].dependencies[1], "rcarriga/nvim-dap-ui", "Debugger loads UI dependency")
 check(not real.tbl_contains(debug_specs[2].dependencies, "mfussenegger/nvim-dap"), "No circular debugger dependency")
 debug_specs[2].config()
@@ -470,7 +472,7 @@ eq(close_count, 1, "Debugger UI closes on termination")
 
 -- Inspect all declared shortcuts, then verify the same strings are documented.
 local key_counts, declared = {}, {}
-local plugin_files = real.fn.glob("nvim/lua/plugins/*.lua", false, true)
+local plugin_files = real.fn.glob("nvim-code/lua/plugins/*.lua", false, true)
 local function record(key)
   if key:match("^<leader>") then
     key_counts[key] = (key_counts[key] or 0) + 1
@@ -480,7 +482,7 @@ end
 fake = fake_vim()
 with_vim(fake, function()
   fake.keymap.set = function(_, key) record(key) end
-  dofile("nvim/lua/config/keymaps.lua")
+  dofile("nvim-code/lua/config/keymaps.lua")
   for _, file in ipairs(plugin_files) do
     for _, spec in ipairs(dofile(file)) do
       for _, key in ipairs(spec.keys or {}) do record(key[1]) end
@@ -493,7 +495,7 @@ for key, count in pairs(key_counts) do eq(count, 1, "Unique shortcut " .. key) e
 
 fake = fake_vim()
 with_vim(fake, function()
-  local obsidian = dofile("nvim/lua/plugins/obsidian.lua")[1]
+  local obsidian = dofile("nvim-code/lua/plugins/obsidian.lua")[1]
   local opts = obsidian.opts()
   eq(opts.workspaces[1].path, home .. "/Documents/Obsidian", "Default vault resolves current home")
   eq(opts.completion.blink, nil, "Removed obsolete Blink option")
@@ -515,7 +517,7 @@ with_vim(fake, function()
   }
   fake.diagnostic = { config = function() end }
   package.loaded["blink.cmp"] = { get_lsp_capabilities = function() return {} end }
-  for _, spec in ipairs(dofile("nvim/lua/plugins/lsp.lua")) do
+  for _, spec in ipairs(dofile("nvim-code/lua/plugins/lsp.lua")) do
     if spec[1] == "neovim/nvim-lspconfig" then spec.config() end
   end
   check(enabled.powershell_es, "PowerShell LSP enabled when dependencies exist")
@@ -533,7 +535,7 @@ with_vim(fake, function()
     check(contains(parsers, "powershell"), "Parser list includes PowerShell")
     installs = installs + 1
   end }
-  dofile("nvim/lua/plugins/treesitter.lua")[1].config()
+  dofile("nvim-code/lua/plugins/treesitter.lua")[1].config()
   eq(installs, 0, "No install attempt before CLI exists")
   eq(events.User.pattern, "MasonToolsUpdateCompleted", "Parser retry listens for tool completion")
   fake.fn.executable = function() return 1 end
@@ -550,7 +552,7 @@ with_vim(fake, function()
     setup = { find_root = function() return root end },
     start_or_attach = function(config) workspaces[#workspaces + 1] = config.cmd[3] end,
   }
-  dofile("nvim/lua/plugins/java.lua")[1].config()
+  dofile("nvim-code/lua/plugins/java.lua")[1].config()
   root = "Q:/other/demo"
   filetype()
   check(workspaces[1] ~= workspaces[2], "Equally named Java projects have distinct caches")
@@ -559,7 +561,7 @@ with_vim(fake, function()
 end)
 
 -- Check filetype detection and the configured formatting providers.
-dofile("nvim/lua/config/filetypes.lua")
+dofile("nvim-code/lua/config/filetypes.lua")
 for filename, ft in pairs({
   ["main.bicep"] = "bicep", ["main.bicepparam"] = "bicep-params",
   ["main.tf"] = "terraform", ["prod.tfvars"] = "terraform-vars",
@@ -567,10 +569,10 @@ for filename, ft in pairs({
 }) do
   eq(real.filetype.match({ filename = filename }), ft, "Filetype detection " .. filename)
 end
-local formats = dofile("nvim/lua/plugins/format.lua")[1].opts.formatters_by_ft
+local formats = dofile("nvim-code/lua/plugins/format.lua")[1].opts.formatters_by_ft
 eq(formats.sh[1], "shfmt", "Bash formatter retained")
 eq(formats.terraform[1], "terraform_fmt", "Terraform formatter retained")
-local snacks_opts = dofile("nvim/lua/plugins/snacks.lua")[1]
+local snacks_opts = dofile("nvim-code/lua/plugins/snacks.lua")[1]
 eq(snacks_opts.priority, 1000, "Snacks startup priority retained")
 eq(snacks_opts.opts.image.enabled, false, "Use dedicated WezTerm previews")
 
@@ -582,7 +584,7 @@ with_vim(fake, function()
   package.loaded.snacks = { terminal = function(command, opts) terminal = { command = command, opts = opts } end }
   package.loaded["config.project"] = { root = function() return home .. "/work cloud" end }
   fake.uv.fs_stat = function(path) return path == "R:/Program Files/PowerShell/7/pwsh.exe" and {} or nil end
-  dofile("nvim/lua/config/azure.lua").setup()
+  dofile("nvim-code/lua/config/azure.lua").setup()
   commands.AzurePowerShell()
   eq(terminal.command[1], "R:/Program Files/PowerShell/7/pwsh.exe", "Azure discovers PowerShell without fixed drive")
   check(terminal.command[5]:find("$az =", 1, true), "Azure script variable passed literally")
@@ -630,7 +632,7 @@ with_vim(fake, function()
     Snacks.picker[method] = record(method)
   end
   package.loaded["config.project"] = { root = function() return home .. "/work cloud" end }
-  local explorer = dofile("nvim/lua/plugins/explorer.lua")[1].opts
+  local explorer = dofile("nvim-code/lua/plugins/explorer.lua")[1].opts
   check(contains(explorer.open_files_do_not_replace_types, "terminal"), "Explorer preserves terminal windows")
   check(contains(explorer.open_files_do_not_replace_types, "snacks_dashboard"), "Explorer preserves dashboard windows")
   local renamed = { source = home .. "/work cloud/old file.py", destination = home .. "/work cloud/new file.py" }
@@ -639,7 +641,7 @@ with_vim(fake, function()
     eq(calls[#calls].source, renamed.source, "Explorer passes the original rename path")
     eq(calls[#calls].destination, renamed.destination, "Explorer passes the new rename path")
   end
-  dofile("nvim/lua/config/snacks_extras.lua").setup()
+  dofile("nvim-code/lua/config/snacks_extras.lua").setup()
   commands.TerminalPanel()
   eq(calls[#calls].opts.cwd, home .. "/work cloud", "Terminal panel preserves a project path with spaces and apostrophes")
   eq(calls[#calls].opts.win.position, "bottom", "Terminal panel opens below the editor")
@@ -673,7 +675,7 @@ with_vim(fake, function()
 
   local chosen_dir
   package.loaded["fzf-lua"] = { files = function(opts) chosen_dir = opts.cwd end }
-  local dashboard_opts = dofile("nvim/lua/plugins/snacks.lua")[1].opts.dashboard
+  local dashboard_opts = dofile("nvim-code/lua/plugins/snacks.lua")[1].opts.dashboard
   for _, key in ipairs(dashboard_opts.preset.keys) do
     if key.key == "c" then key.action() end
   end
@@ -755,7 +757,7 @@ with_vim(fake, function()
       tabs[tab] = nil; tab = real.tbl_keys(tabs)[1]; win = tab and tabs[tab][1] or nil
     end
   end
-  dofile("nvim/lua/config/ai_sessions.lua").setup()
+  dofile("nvim-code/lua/config/ai_sessions.lua").setup()
   for _, invalid in ipairs({ "0", "9", "1.5", "invalid" }) do
     commands.Codex({ args = invalid }); eq(next_tab, 1, "Reject invalid AI count " .. invalid)
   end
@@ -855,7 +857,7 @@ with_vim(fake, function()
     if callback then callback(result) end
     return { wait = function() return result end }
   end
-  local preview = dofile("nvim/lua/config/image_preview.lua")
+  local preview = dofile("nvim-code/lua/config/image_preview.lua")
   preview.setup()
   preview.open(source)
   local first_spawn = calls[1]
@@ -908,7 +910,7 @@ for _, file in ipairs({ "MANUAL.md", "MANUAL.de.md", "MANUAL.fr.md", "MANUAL.ja.
 end
 local documents = real.fn.glob("README*.md", false, true)
 real.list_extend(documents, real.fn.glob("MANUAL*.md", false, true))
-real.list_extend(documents, real.fn.glob("nvim/**/*.md", false, true))
+real.list_extend(documents, real.fn.glob("nvim-code/**/*.md", false, true))
 real.list_extend(documents, real.fn.glob("docs/**/*.md", false, true))
 real.list_extend(documents, { "NeovimProfiles/README.md", "nvim-jp/JP-HELP.md" })
 real.list_extend(documents, real.fn.glob("nvim-jp/docs/*.md", false, true))
@@ -943,8 +945,8 @@ for _, file in ipairs(documents) do
     end
   end
 end
-check(not real.uv.fs_stat("nvim/backgrounds/anime/.git"), "Bundled Git metadata removed")
-local selection_file = "nvim/backgrounds/selected-background.txt"
+check(not real.uv.fs_stat("nvim-code/backgrounds/anime/.git"), "Bundled Git metadata removed")
+local selection_file = "nvim-code/backgrounds/selected-background.txt"
 if real.fn.filereadable(selection_file) == 1 then
   local selected = real.fn.readfile(selection_file)[1]
   check(selected and not selected:find(":") and not selected:match("^[/\\]")

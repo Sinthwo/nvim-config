@@ -55,6 +55,10 @@ wezterm --version
 
 ## 更新と復元
 
+### 以前の既定プロファイルから移行する
+
+コーディング用は `NVIM_APPNAME=nvim-code` を使用し、設定・データ・状態・キャッシュが別になります。Neovim をすべて閉じ、以前の `nvim` をバックアップとして残してください。README に従って新しいプロファイルをインストールすると、既存の `nvim-code` はバックアップされます。個人用 Lua 設定、画像、壁紙の選択は必要なものを個別に移してください。古いキャッシュをコピーせず、プラグインとツールを再インストールします。古いファイルを削除する前にセッションと個人データを確認してください。`nvim-jp` は変更されません。`NVIM_APPNAME` が未設定なら `nvim.exe` は引き続き既定プロファイルを起動します。XDG の設定によってパスは変わります。
+
 ### インストール済みの設定を更新する
 
 1. 作業を保存し、この設定を使う Neovim をすべて閉じます。リポジトリ内の自分の変更を
@@ -67,8 +71,15 @@ wezterm --version
 
 ```powershell
 $backupDir = Read-Host 'Full path of the Neovim backup printed during installation'
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 if (-not (Test-Path -LiteralPath $backupDir -PathType Container)) { throw 'Backup directory not found.' }
 foreach ($name in @('selected-background.txt', 'favorite-backgrounds.txt', 'background-mode.txt')) {
     $saved = Join-Path $backupDir "backgrounds\$name"
@@ -95,8 +106,15 @@ Neovim を閉じ、次の PowerShell ブロックで復元する日時付きバ�
 現在の設定フォルダーがなくなった場合も同じ手順で復元できます。
 
 ```powershell
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 $backupDir = (Resolve-Path -LiteralPath (Read-Host 'Full path of the Neovim backup to restore') -ErrorAction Stop).ProviderPath
 if (-not (Test-Path -LiteralPath (Join-Path $backupDir 'init.lua') -PathType Leaf)) { throw 'Select a config backup containing init.lua.' }
 if (-not $backupDir.StartsWith("$nvimDir.backup-", [StringComparison]::OrdinalIgnoreCase)) { throw 'Select a timestamped backup beside this config directory.' }
@@ -116,7 +134,7 @@ Neovim を起動して `:Lazy restore` を実行し、もう一度再起動す�
 
 ## ダッシュボードと通知
 
-ファイルを指定せずに Neovim を起動すると Snacks ダッシュボードが開きます。`:Dashboard` または `Space u D` で再度開けます。WezTerm では付属の設定がメニューの上にサメのロゴを表示します。小さいウィンドウやロゴ表示に対応していないターミナルでは、文字の見出しを使います。画像の出典は[クレジット](nvim/backgrounds/CREDITS.ja.md#ダッシュボードのロゴ)をご覧ください。
+ファイルを指定せずに Neovim を起動すると Snacks ダッシュボードが開きます。`:Dashboard` または `Space u D` で再度開けます。WezTerm では付属の設定がメニューの上にサメのロゴを表示します。小さいウィンドウやロゴ表示に対応していないターミナルでは、文字の見出しを使います。画像の出典は[クレジット](nvim-code/backgrounds/CREDITS.ja.md#ダッシュボードのロゴ)をご覧ください。
 
 | ダッシュボードのキー | 操作 |
 | --- | --- |
@@ -247,7 +265,7 @@ Python ファイルを開き、Mason で debugpy のインストール完了を�
 行を選択して `:'<,'>AICopyContext` を実行すると範囲をコピーできます。
 Web と Markdown の整形は prettierd、次に prettier を試します。Astro ではプロジェクトに
 prettier-plugin-astro も必要です。整形は引き続き `Space c f` で手動実行します。
-[更新メモ（英語）](nvim/UPGRADE_NOTES.md)も参照してください。
+[更新メモ（英語）](nvim-code/UPGRADE_NOTES.md)も参照してください。
 
 | キー | 操作 |
 | --- | --- |
@@ -322,7 +340,7 @@ AI タブだけが残っている場合は、`:CodexEnd` または `:ClaudeEnd` 
 
 ## Azure とクラウドツール
 
-Azure CLI、PowerShell Az、Terraform CLI、Bicep 言語サーバーを追加する場合は、[Windows クラウド設定ガイド](nvim/SETUP-CLOUD-TOOLS.ja.md)に従ってください。設定済みの Bash、YAML、Terraform、Azure Pipelines のサーバーは Mason が管理します。
+Azure CLI、PowerShell Az、Terraform CLI、Bicep 言語サーバーを追加する場合は、[Windows クラウド設定ガイド](nvim-code/SETUP-CLOUD-TOOLS.ja.md)に従ってください。設定済みの Bash、YAML、Terraform、Azure Pipelines のサーバーは Mason が管理します。
 
 | キー | コマンド | 操作 |
 | --- | --- | --- |
@@ -417,7 +435,7 @@ nvim
 [プロファイルガイド（英語）](NeovimProfiles/README.md)にインストールと PowerShell ランチャーの手順があります。
 対話的な `nvim` を引数なしで実行すると選択メニューが出ます。`nvim-code` と `nvim-jp` は直接起動します。
 ファイル引数、headless、入出力のリダイレクト、CI ではメニューを省略し Coding を使います。
-スクリプトでは `nvim-code` または `nvim.exe` を使うとメニューを確実に省略できます。
+スクリプトは `nvim-code` でメニューなしにコーディング用を起動できます。`nvim.exe` は `NVIM_APPNAME` に従い、未設定なら既定の `nvim` を使います。
 
 `:JPSetup` で既存の Obsidian 保管庫を確認した後、`:JPToday`、`:JPWriting`、`:JPVocabAdd` を使います。
 単語検索、自己評価式クイズ、仮名表、小学一年生の漢字 80 字、練習、作文の進捗、確認後に送る任意の Anki カードを備えます。
@@ -430,7 +448,7 @@ nvim
 
 ## WezTerm と壁紙
 
-付属の壁紙の出典は[画像クレジット](nvim/backgrounds/CREDITS.ja.md)に記載されています。
+付属の壁紙の出典は[画像クレジット](nvim-code/backgrounds/CREDITS.ja.md)に記載されています。
 
 補助設定を `$HOME\.wezterm.lua` に配置してください。WezTerm は Tokyo Night の配色を使い、Neovim の使用中は暗くした壁紙を表示します。Neovim 終了時、または選択画像が見つからない場合は通常のターミナル表示に戻ります。ターミナルウィンドウは不透明です。
 
@@ -443,7 +461,7 @@ nvim
 | `Ctrl+Shift+L` | WezTerm のデバッグ表示を開く |
 
 `Space u b` で壁紙マネージャーを開きます。既定では起動時にランダム選択し、
-Settings の Manual で画像を固定できます。[壁紙ガイド](nvim/backgrounds/README.ja.md#壁紙を選ぶ)に
+Settings の Manual で画像を固定できます。[壁紙ガイド](nvim-code/backgrounds/README.ja.md#壁紙を選ぶ)に
 フォルダー参照、お気に入り、起動モード、対応形式、独自フォルダーの手順があります。
 WezTerm は約 1 秒ごとに選択を確認します。両方のアプリケーションに同じ `NVIM_BACKGROUND_DIR`
 が必要です。`XDG_CONFIG_HOME` と `NVIM_APPNAME` も既定の画像フォルダーに影響します。
@@ -460,7 +478,7 @@ Neovim は `stdpath()` で設定、データ、キャッシュのパスを解決
 
 新しいローカルパスには `vim.fn.expand("~/...")`、`vim.fs.joinpath()`、環境変数を使ってください。PowerShell の検出には `PATH`、`ProgramFiles`、`SystemRoot` を使い、固定ドライブやユーザー名は不要です。
 
-基本設定は `nvim/lua/config/options.lua`、編集ショートカットは `nvim/lua/config/keymaps.lua`、プラグイン設定は `nvim/lua/plugins/` にあります。WezTerm の外観、壁紙の明るさ、ターミナルのショートカットは `WezTerminal-Config/.wezterm.lua` で設定します。すべてのアイコンを表示するには、ローカルにインストールした Nerd Font を WezTerm で選んでください。
+基本設定は `nvim-code/lua/config/options.lua`、編集ショートカットは `nvim-code/lua/config/keymaps.lua`、プラグイン設定は `nvim-code/lua/plugins/` にあります。WezTerm の外観、壁紙の明るさ、ターミナルのショートカットは `WezTerminal-Config/.wezterm.lua` で設定します。すべてのアイコンを表示するには、ローカルにインストールした Nerd Font を WezTerm で選んでください。
 
 壁紙を選ぶと相対画像パスを含むローカル選択ファイルが作成されます。Git は選択、ログ、セッション、エディターの一時ファイル、ローカル検証バックアップを無視します。`.env`、`.terraform/`、Terraform の状態・プランファイル、クラッシュログも無視します。非公開の保管庫パスや認証情報はローカル設定に保存してください。
 
@@ -502,7 +520,7 @@ git config user.email 'YOUR_GITHUB_NOREPLY_EMAIL'
 
 | 症状 | 確認する内容 |
 | --- | --- |
-| 設定が変わらない | `stdpath("config")` を表示し、二重の `nvim/nvim` フォルダーや環境変数の上書きを確認。 |
+| 設定が変わらない | `stdpath("config")` を表示し、二重の `nvim-code/nvim-code` フォルダーや環境変数の上書きを確認。 |
 | プラグインのインストール失敗 | Git、ネットワーク、`:Lazy`、`:messages` を確認。 |
 | ファイル選択やテキスト検索の失敗 | Neovim を起動するターミナルで `fzf --version` と `rg --version` を確認。 |
 | アイコンが四角になる | WezTerm に Nerd Font を設定。 |
@@ -537,6 +555,7 @@ git config user.email 'YOUR_GITHUB_NOREPLY_EMAIL'
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```
@@ -549,6 +568,6 @@ wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 
 ドキュメントを変更したら `tools/verify-docs.lua` でローカルリンク、翻訳の見出しと表の網羅性、
 ショートカットとコマンドの正確な表記、共通コード例、画像の操作案内を確認します。英語と翻訳を一緒に
-更新してください。壁紙の詳しい手順は `nvim/backgrounds/README*.md` にまとめ、ほかのガイドから
+更新してください。壁紙の詳しい手順は `nvim-code/backgrounds/README*.md` にまとめ、ほかのガイドから
 リンクします。英語のみのプロファイルページへのリンクには英語であることを明記します。
 この検証では翻訳の自然さを評価せず、外部 URL にもアクセスしません。

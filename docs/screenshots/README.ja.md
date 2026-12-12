@@ -53,7 +53,7 @@ Windows 用 Neovim・WezTerm 設定のスクリーンショットです。隔離
 | [![プロジェクトのターミナル](terminal.png)](terminal.png) | **プロジェクトのターミナル** — コードの下にプロジェクトターミナルを開き、フォルダーの内容を表示。 | `Space t t` · [ガイド](../../MANUAL.ja.md#git-とプロジェクトターミナル) |
 | [![フローティングターミナル](floating_terminal.png)](floating_terminal.png) | **フローティングターミナル** — コードを表示したまま、その上にターミナルを開く。 | `Space t f` · [ガイド](../../MANUAL.ja.md#git-とプロジェクトターミナル) |
 | [![クラウド設定言語の編集](cloud_languages.png)](cloud_languages.png) | **クラウド設定言語の編集** — Terraform と Azure Pipelines YAML を左右に並べて表示。 | `:vsplit azure-pipelines.yml` · [ガイド](../../MANUAL.ja.md#azure-とクラウドツール) |
-| [![壁紙マネージャー](wallpapers.png)](wallpapers.png) | **壁紙マネージャー** — 壁紙マネージャーで画像参照、お気に入り、ランダム選択、起動設定を選択。 | `Space u b` · [ガイド](../../nvim/backgrounds/README.ja.md) |
+| [![壁紙マネージャー](wallpapers.png)](wallpapers.png) | **壁紙マネージャー** — 壁紙マネージャーで画像参照、お気に入り、ランダム選択、起動設定を選択。 | `Space u b` · [ガイド](../../nvim-code/backgrounds/README.ja.md) |
 | [![プラグインマネージャー](plugins.png)](plugins.png) | **プラグインマネージャー** — Lazy がインストール済みプラグインと読み込み状態を表示。 | `:Lazy` · [ガイド](../../MANUAL.ja.md#プラグイン管理) |
 | [![言語ツールマネージャー](language_tools.png)](language_tools.png) | **言語ツールマネージャー** — Mason がインストール済み・利用可能な言語ツールを表示。 | `:Mason` · [ガイド](../../MANUAL.ja.md#言語サポートと整形) |
 | [![デバッグ用パネル（実行中のセッションなし）](debug.png)](debug.png) | **デバッグ用パネル（実行中のセッションなし）** — Python コードの周囲にデバッグ用パネルを配置。実行中のセッションはなし。 | `F5` · [ガイド](../../MANUAL.ja.md#python-のデバッグ) |

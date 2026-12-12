@@ -124,7 +124,7 @@ local function equal_set(source, translation, path, label)
   end
 end
 
-for _, stem in ipairs({ "README", "MANUAL", "nvim/SETUP-CLOUD-TOOLS", "nvim/backgrounds/README", "docs/screenshots/README", "nvim/backgrounds/CREDITS" }) do
+for _, stem in ipairs({ "README", "MANUAL", "nvim-code/SETUP-CLOUD-TOOLS", "nvim-code/backgrounds/README", "docs/screenshots/README", "nvim-code/backgrounds/CREDITS" }) do
   local source = parsed[stem .. ".md"]
   check(source, "Missing English source " .. stem .. ".md")
   for _, locale in ipairs({ ".de", ".fr", ".ja" }) do

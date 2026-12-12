@@ -161,7 +161,7 @@ sharing them, since Git ignore rules do not filter their contents.
 
 ## Dashboard, terminal panels, and Git tools
 
-Copy the complete `nvim/` folder, including `dashboard-logo.png` and
+Copy the complete `nvim-code/` folder, including `dashboard-logo.png` and
 `wezterm_dashboard_logo.lua`, and install the companion WezTerm configuration.
 The dashboard uses the current user's config directory, including
 `XDG_CONFIG_HOME` and `NVIM_APPNAME` overrides. Restart WezTerm after installation.

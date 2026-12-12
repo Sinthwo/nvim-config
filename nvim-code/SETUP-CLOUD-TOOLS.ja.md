@@ -106,7 +106,7 @@ CSV/TSV を開くと csvview.nvim が整列した表表示を有効にします�
 
 ## ダッシュボード・ターミナルパネル・Git ツール
 
-`dashboard-logo.png` と `wezterm_dashboard_logo.lua` を含む `nvim/` フォルダー全体をコピーし、付属の WezTerm 設定をインストールしてください。ダッシュボードは現在のユーザーの設定フォルダーを使い、`XDG_CONFIG_HOME` と `NVIM_APPNAME` にも対応します。WezTerm を再起動してください。小さいウィンドウでは文字の見出しを使います。
+`dashboard-logo.png` と `wezterm_dashboard_logo.lua` を含む `nvim-code/` フォルダー全体をコピーし、付属の WezTerm 設定をインストールしてください。ダッシュボードは現在のユーザーの設定フォルダーを使い、`XDG_CONFIG_HOME` と `NVIM_APPNAME` にも対応します。WezTerm を再起動してください。小さいウィンドウでは文字の見出しを使います。
 
 `:TerminalPanel`、`:TerminalFloat`、`:TerminalNew` はプロジェクト用のターミナルを開きます。Git ピッカーには `PATH` 内の Git が必要です。`:LazyGitFloat` には [LazyGit](https://github.com/jesseduffield/lazygit#installation) も必要で、`lazygit --version` で確認できます。コマンドとキーは[マニュアル](../MANUAL.ja.md#git-とプロジェクトターミナル)をご覧ください。
 

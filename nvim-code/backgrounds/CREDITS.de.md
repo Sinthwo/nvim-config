@@ -6,4 +6,4 @@ Der [Bildkatalog](README.md#images-and-sources) enthält die aktuellen Dateien u
 
 ## Dashboard-Logo
 
-Quelle des Hai-Bildes für das Dashboard, `nvim/dashboard-logo.png`: [Reddit-Beitrag in r/marvelrivals](https://www.reddit.com/r/marvelrivals/comments/1hc1b32/dear_jeff_haters_this_is_what_your_hatred_will/).
+Quelle des Hai-Bildes für das Dashboard, `nvim-code/dashboard-logo.png`: [Reddit-Beitrag in r/marvelrivals](https://www.reddit.com/r/marvelrivals/comments/1hc1b32/dear_jeff_haters_this_is_what_your_hatred_will/).

@@ -106,7 +106,7 @@ Conservez les chemins privés dans des variables d’environnement locales telle
 
 ## Tableau de bord, panneaux terminaux et outils Git
 
-Copiez tout le dossier `nvim/`, y compris `dashboard-logo.png` et `wezterm_dashboard_logo.lua`, puis installez la configuration WezTerm associée. Le tableau de bord utilise le dossier de configuration de l’utilisateur actuel, avec les substitutions `XDG_CONFIG_HOME` et `NVIM_APPNAME`. Redémarrez WezTerm. Les petites fenêtres utilisent un titre textuel.
+Copiez tout le dossier `nvim-code/`, y compris `dashboard-logo.png` et `wezterm_dashboard_logo.lua`, puis installez la configuration WezTerm associée. Le tableau de bord utilise le dossier de configuration de l’utilisateur actuel, avec les substitutions `XDG_CONFIG_HOME` et `NVIM_APPNAME`. Redémarrez WezTerm. Les petites fenêtres utilisent un titre textuel.
 
 `:TerminalPanel`, `:TerminalFloat` et `:TerminalNew` ouvrent des terminaux de projet. Les sélecteurs Git utilisent Git dans `PATH`. `:LazyGitFloat` nécessite aussi [LazyGit](https://github.com/jesseduffield/lazygit#installation) ; vérifiez `lazygit --version`. Les commandes et raccourcis figurent dans le [manuel](../MANUAL.fr.md#git-et-terminaux-du-projet).
 

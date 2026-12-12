@@ -55,6 +55,10 @@ Vérifiez la configuration avec ces commandes :
 
 ## Mise à jour et restauration
 
+### Migrer depuis le profil par défaut
+
+Le profil de code utilise maintenant `NVIM_APPNAME=nvim-code` et possède ses propres dossiers de configuration, données, état et cache. Fermez Neovim et conservez l’ancien profil `nvim` comme sauvegarde. Installez le nouveau profil selon le README ; un éventuel `nvim-code` existant sera sauvegardé. Reportez vos réglages Lua, images et sélections de fond d’écran de façon ciblée. Réinstallez les plugins et outils plutôt que de copier les anciens caches. Vérifiez vos sessions et données personnelles avant de supprimer les anciens fichiers. `nvim-jp` reste inchangé. Sans `NVIM_APPNAME`, `nvim.exe` lance toujours le profil par défaut. Les variables XDG peuvent modifier ces chemins.
+
 ### Mettre à jour une configuration installée
 
 1. Enregistrez votre travail et fermez tous les processus Neovim utilisant
@@ -69,8 +73,15 @@ Vérifiez la configuration avec ces commandes :
 
 ```powershell
 $backupDir = Read-Host 'Full path of the Neovim backup printed during installation'
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 if (-not (Test-Path -LiteralPath $backupDir -PathType Container)) { throw 'Backup directory not found.' }
 foreach ($name in @('selected-background.txt', 'favorite-backgrounds.txt', 'background-mode.txt')) {
     $saved = Join-Path $backupDir "backgrounds\$name"
@@ -100,8 +111,15 @@ La procédure fonctionne aussi si l’installation a échoué après la sauvegar
 et que le dossier actif n’existe plus.
 
 ```powershell
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 $backupDir = (Resolve-Path -LiteralPath (Read-Host 'Full path of the Neovim backup to restore') -ErrorAction Stop).ProviderPath
 if (-not (Test-Path -LiteralPath (Join-Path $backupDir 'init.lua') -PathType Leaf)) { throw 'Select a config backup containing init.lua.' }
 if (-not $backupDir.StartsWith("$nvimDir.backup-", [StringComparison]::OrdinalIgnoreCase)) { throw 'Select a timestamped backup beside this config directory.' }
@@ -122,7 +140,7 @@ de sauvegarde, copiez le fichier `.wezterm.lua.backup-*` choisi vers
 
 ## Tableau de bord et notifications
 
-Le tableau de bord Snacks s’affiche lorsque Neovim démarre sans fichier. Utilisez `:Dashboard` ou `Space u D` pour le rouvrir. Dans WezTerm, la configuration associée affiche le logo de requin au-dessus du menu. Les petites fenêtres et les terminaux sans cette intégration utilisent un titre textuel. La source de l’image figure dans les [crédits](nvim/backgrounds/CREDITS.fr.md#logo-du-tableau-de-bord).
+Le tableau de bord Snacks s’affiche lorsque Neovim démarre sans fichier. Utilisez `:Dashboard` ou `Space u D` pour le rouvrir. Dans WezTerm, la configuration associée affiche le logo de requin au-dessus du menu. Les petites fenêtres et les terminaux sans cette intégration utilisent un titre textuel. La source de l’image figure dans les [crédits](nvim-code/backgrounds/CREDITS.fr.md#logo-du-tableau-de-bord).
 
 | Touche du tableau de bord | Action |
 | --- | --- |
@@ -253,7 +271,7 @@ modifiable à côté de Neo-tree. `:AICopyPath` copie le chemin relatif et la li
 sélectionnez des lignes puis lancez `:'<,'>AICopyContext` pour copier une plage.
 Les formateurs Web et Markdown essaient prettierd, puis prettier. Astro nécessite aussi
 prettier-plugin-astro dans le projet. Le formatage reste manuel avec `Space c f`.
-Voir les [notes de mise à jour (anglais)](nvim/UPGRADE_NOTES.md).
+Voir les [notes de mise à jour (anglais)](nvim-code/UPGRADE_NOTES.md).
 
 | Touches | Action |
 | --- | --- |
@@ -328,7 +346,7 @@ Si l’onglet IA est le seul restant, ouvrez-en un autre avec `:tabnew` avant `:
 
 ## Azure et outils cloud
 
-Suivez le [guide Windows de configuration cloud](nvim/SETUP-CLOUD-TOOLS.fr.md) pour installer facultativement Azure CLI, PowerShell Az, Terraform CLI et le serveur de langage Bicep. Mason gère les serveurs Bash, YAML, Terraform et Azure Pipelines configurés.
+Suivez le [guide Windows de configuration cloud](nvim-code/SETUP-CLOUD-TOOLS.fr.md) pour installer facultativement Azure CLI, PowerShell Az, Terraform CLI et le serveur de langage Bicep. Mason gère les serveurs Bash, YAML, Terraform et Azure Pipelines configurés.
 
 | Touches | Commande | Action |
 | --- | --- | --- |
@@ -424,7 +442,8 @@ le japonais. Le [guide des profils (anglais)](NeovimProfiles/README.md) explique
 et le lanceur PowerShell. `nvim` interactif sans argument affiche un menu ;
 `nvim-code` et `nvim-jp` choisissent directement. Les fichiers, commandes headless,
 entrées/sorties redirigées et CI utilisent Coding sans menu.
-Dans les scripts, utilisez `nvim-code` ou `nvim.exe` pour éviter tout menu.
+Dans les scripts, `nvim-code` lance le profil de code sans menu. `nvim.exe`
+utilise `NVIM_APPNAME`, ou le profil `nvim` par défaut si la variable est absente.
 
 Exécutez `:JPSetup` pour confirmer un coffre Obsidian existant, puis `:JPToday`,
 `:JPWriting` ou `:JPVocabAdd`. Le profil comprend vocabulaire, quiz autoévalués,
@@ -440,7 +459,7 @@ Neovim 0.12+. Voir l’[aide japonaise (anglais)](nvim-jp/JP-HELP.md).
 
 ## WezTerm et fonds d’écran
 
-Les sources des fonds d’écran inclus figurent dans les [crédits des images](nvim/backgrounds/CREDITS.fr.md).
+Les sources des fonds d’écran inclus figurent dans les [crédits des images](nvim-code/backgrounds/CREDITS.fr.md).
 
 Installez la configuration complémentaire à `$HOME\.wezterm.lua`. WezTerm utilise les couleurs Tokyo Night et affiche un fond d’écran assombri pendant que Neovim est actif. Il rétablit l’apparence normale du terminal lorsque Neovim se ferme ou que l’image sélectionnée est absente. La fenêtre du terminal reste opaque.
 
@@ -454,7 +473,7 @@ Installez la configuration complémentaire à `$HOME\.wezterm.lua`. WezTerm util
 
 `Space u b` ouvre le gestionnaire de fonds d’écran. Par défaut, une image est
 choisie aléatoirement au démarrage ; Manual dans Settings conserve l’image. Le
-[guide des fonds d’écran](nvim/backgrounds/README.fr.md#choisir-un-fond-décran) décrit
+[guide des fonds d’écran](nvim-code/backgrounds/README.fr.md#choisir-un-fond-décran) décrit
 les dossiers, favoris, modes, formats et dossiers personnalisés. WezTerm vérifie
 la sélection environ une fois par seconde. Les deux applications doivent recevoir
 le même `NVIM_BACKGROUND_DIR` ; `XDG_CONFIG_HOME` et `NVIM_APPNAME` modifient aussi le dossier par défaut.
@@ -471,7 +490,7 @@ Neovim résout les chemins de configuration, de données et de cache avec `stdpa
 
 Utilisez `vim.fn.expand("~/...")`, `vim.fs.joinpath()` et les variables d’environnement pour de nouveaux chemins locaux. La détection de PowerShell utilise `PATH`, `ProgramFiles` et `SystemRoot` ; aucun lecteur ni nom d’utilisateur fixe n’est requis.
 
-Les principaux paramètres sont dans `nvim/lua/config/options.lua`, les raccourcis de l’éditeur dans `nvim/lua/config/keymaps.lua` et les réglages des plugins dans `nvim/lua/plugins/`. L’apparence WezTerm, la luminosité du fond d’écran et les raccourcis du terminal sont définis dans `WezTerminal-Config/.wezterm.lua`. Choisissez une Nerd Font installée localement dans WezTerm pour afficher toutes les icônes.
+Les principaux paramètres sont dans `nvim-code/lua/config/options.lua`, les raccourcis de l’éditeur dans `nvim-code/lua/config/keymaps.lua` et les réglages des plugins dans `nvim-code/lua/plugins/`. L’apparence WezTerm, la luminosité du fond d’écran et les raccourcis du terminal sont définis dans `WezTerminal-Config/.wezterm.lua`. Choisissez une Nerd Font installée localement dans WezTerm pour afficher toutes les icônes.
 
 Choisir un fond d’écran crée un fichier local contenant un chemin d’image relatif. Git ignore les sélections, les journaux, les sessions, les fichiers temporaires de l’éditeur et les sauvegardes locales de validation. Il ignore également `.env`, `.terraform/`, les fichiers d’état et de plan Terraform et les journaux de plantage. Conservez les chemins privés des coffres et les identifiants dans les réglages locaux.
 
@@ -513,7 +532,7 @@ Avec un compilateur disponible, vous pouvez installer explicitement les analyseu
 
 | Symptôme | Points à vérifier |
 | --- | --- |
-| La configuration semble inchangée | Affichez `stdpath("config")` ; vérifiez la présence d’un dossier imbriqué `nvim/nvim` et les variables d’environnement. |
+| La configuration semble inchangée | Affichez `stdpath("config")` ; vérifiez la présence d’un dossier imbriqué `nvim-code/nvim-code` et les variables d’environnement. |
 | L’installation des plugins échoue | Vérifiez Git, le réseau, `:Lazy` et `:messages`. |
 | Le sélecteur ou la recherche échoue | Vérifiez `fzf --version` et `rg --version` dans le terminal qui lance Neovim. |
 | Les icônes sont des carrés | Configurez une Nerd Font dans WezTerm. |
@@ -548,6 +567,7 @@ Depuis le dossier du dépôt dans PowerShell, exécutez les commandes suivantes.
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```
@@ -562,6 +582,6 @@ Pour les changements de documentation, `tools/verify-docs.lua` vérifie les lien
 locaux, la couverture des titres et tableaux traduits, les noms exacts des raccourcis
 et commandes, les exemples de code communs et les actions des captures. Mettez à
 jour l’anglais et ses traductions ensemble. Conservez le guide des fonds d’écran dans
-`nvim/backgrounds/README*.md` et créez des liens depuis les autres guides. Signalez les
+`nvim-code/backgrounds/README*.md` et créez des liens depuis les autres guides. Signalez les
 liens vers les pages de profil en anglais. Ces vérifications n’évaluent pas la qualité
 des traductions et ne consultent pas les URL externes.

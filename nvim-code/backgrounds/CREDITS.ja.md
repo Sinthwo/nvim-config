@@ -6,4 +6,4 @@
 
 ## ダッシュボードのロゴ
 
-ダッシュボードのサメ画像 `nvim/dashboard-logo.png` の出典：[r/marvelrivals の Reddit 投稿](https://www.reddit.com/r/marvelrivals/comments/1hc1b32/dear_jeff_haters_this_is_what_your_hatred_will/)。
+ダッシュボードのサメ画像 `nvim-code/dashboard-logo.png` の出典：[r/marvelrivals の Reddit 投稿](https://www.reddit.com/r/marvelrivals/comments/1hc1b32/dear_jeff_haters_this_is_what_your_hatred_will/)。

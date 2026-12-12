@@ -23,8 +23,10 @@ function M.count(s)
   local h,k,kan=0,0,0
   for cp in utf8points(s) do
     if cp>=0x3040 and cp<=0x309F then h=h+1
-    elseif cp>=0x30A0 and cp<=0x30FF then k=k+1
-    elseif (cp>=0x3400 and cp<=0x4DBF) or (cp>=0x4E00 and cp<=0x9FFF) then kan=kan+1 end
+    elseif (cp>=0x30A1 and cp<=0x30FF and cp~=0x30FB)
+      or (cp>=0x31F0 and cp<=0x31FF) or (cp>=0xFF66 and cp<=0xFF9F) then k=k+1
+    elseif (cp>=0x3400 and cp<=0x4DBF) or (cp>=0x4E00 and cp<=0x9FFF)
+      or (cp>=0xF900 and cp<=0xFAFF) or (cp>=0x20000 and cp<=0x323AF) then kan=kan+1 end
   end
   return {hiragana=h,katakana=k,kanji=kan}
 end

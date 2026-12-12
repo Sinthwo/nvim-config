@@ -25,11 +25,11 @@ local function expand_home(path)
   return path:gsub("\\", "/")
 end
 
--- Match Neovim's standard Windows config location for the current user.
+-- Use the coding profile by default; allow an explicit app-name override.
 local config_home = env("XDG_CONFIG_HOME")
   or env("LOCALAPPDATA")
   or join_path(wezterm.home_dir, "AppData", "Local")
-local nvim_config_dir = expand_home(join_path(config_home, env("NVIM_APPNAME") or "nvim"))
+local nvim_config_dir = expand_home(join_path(config_home, env("NVIM_APPNAME") or "nvim-code"))
 local backgrounds_dir = expand_home(env("NVIM_BACKGROUND_DIR")
   or join_path(nvim_config_dir, "backgrounds"))
 local selected_file = join_path(backgrounds_dir, "selected-background.txt")

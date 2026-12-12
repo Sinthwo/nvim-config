@@ -106,7 +106,7 @@ Private Pfade gehören in lokale Umgebungsvariablen wie `OBSIDIAN_VAULT`. Git ig
 
 ## Dashboard, Terminalpanels und Git-Werkzeuge
 
-Kopiere den vollständigen Ordner `nvim/`, einschließlich `dashboard-logo.png` und `wezterm_dashboard_logo.lua`, und installiere die WezTerm-Begleitkonfiguration. Das Dashboard verwendet das Konfigurationsverzeichnis des aktuellen Benutzers und berücksichtigt `XDG_CONFIG_HOME` und `NVIM_APPNAME`. Starte WezTerm anschließend neu. Kleine Fenster verwenden eine Textüberschrift.
+Kopiere den vollständigen Ordner `nvim-code/`, einschließlich `dashboard-logo.png` und `wezterm_dashboard_logo.lua`, und installiere die WezTerm-Begleitkonfiguration. Das Dashboard verwendet das Konfigurationsverzeichnis des aktuellen Benutzers und berücksichtigt `XDG_CONFIG_HOME` und `NVIM_APPNAME`. Starte WezTerm anschließend neu. Kleine Fenster verwenden eine Textüberschrift.
 
 `:TerminalPanel`, `:TerminalFloat` und `:TerminalNew` öffnen Projektterminals. Die Git-Picker benötigen Git in `PATH`; `:LazyGitFloat` benötigt zusätzlich [LazyGit](https://github.com/jesseduffield/lazygit#installation). Prüfe `lazygit --version`. Befehle und Tasten stehen im [Handbuch](../MANUAL.de.md#git-und-projektterminals).
 

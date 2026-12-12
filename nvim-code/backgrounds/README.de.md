@@ -54,7 +54,7 @@ Alte absolute Pfade funktionieren weiterhin und werden beim Schreiben relativ.
 
 ## Anderen Bildordner verwenden
 
-Der Standardordner ist Neovims `stdpath("config")` plus `backgrounds`, unter Windows normalerweise `$env:LOCALAPPDATA\nvim\backgrounds`. Setze `NVIM_BACKGROUND_DIR` in Neovim und WezTerm auf denselben absoluten Ordner oder denselben zum Benutzerordner relativen Pfad `~/...`. Starte nach der Änderung beide Anwendungen neu.
+Der Standardordner ist Neovims `stdpath("config")` plus `backgrounds`, unter Windows normalerweise `$env:LOCALAPPDATA\nvim-code\backgrounds`. Setze `NVIM_BACKGROUND_DIR` in Neovim und WezTerm auf denselben absoluten Ordner oder denselben zum Benutzerordner relativen Pfad `~/...`. Starte nach der Änderung beide Anwendungen neu.
 
 Für eine dauerhafte Benutzereinstellung führe dies in PowerShell aus, lege Bilder
 im Ordner ab und starte WezTerm und Neovim vollständig neu, damit sie den Wert übernehmen.

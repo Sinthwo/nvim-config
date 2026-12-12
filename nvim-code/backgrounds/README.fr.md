@@ -54,7 +54,7 @@ Les anciens chemins absolus restent valides et deviennent relatifs lors de leur 
 
 ## Utiliser un autre dossier d’images
 
-Le dossier par défaut est le `stdpath("config")` de Neovim suivi de `backgrounds`, normalement `$env:LOCALAPPDATA\nvim\backgrounds` sous Windows. Définissez `NVIM_BACKGROUND_DIR` sur le même répertoire absolu, ou le même chemin relatif au dossier utilisateur `~/...`, dans Neovim et WezTerm. Redémarrez les deux applications après la modification.
+Le dossier par défaut est le `stdpath("config")` de Neovim suivi de `backgrounds`, normalement `$env:LOCALAPPDATA\nvim-code\backgrounds` sous Windows. Définissez `NVIM_BACKGROUND_DIR` sur le même répertoire absolu, ou le même chemin relatif au dossier utilisateur `~/...`, dans Neovim et WezTerm. Redémarrez les deux applications après la modification.
 
 Pour un réglage utilisateur persistant, exécutez ce bloc dans PowerShell, ajoutez
 les images au dossier, puis redémarrez complètement WezTerm et Neovim pour en hériter.

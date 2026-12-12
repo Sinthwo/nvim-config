@@ -41,10 +41,19 @@ Neovim を閉じ、リポジトリのフォルダーで PowerShell を開いて�
 ファイル操作に失敗するとコマンドは停止します。表示されたバックアップ先を控えてください。
 既存の設定を置き換える前に、[更新と復元](MANUAL.ja.md#更新と復元)でローカル設定の引き継ぎ方法を確認してください。
 
+コーディング用は `NVIM_APPNAME=nvim-code` を使います。`nvim-code` を使うには[プロファイルランチャー（英語）](NeovimProfiles/README.md#install-the-japanese-profile)を読み込むか、`nvim.exe` の前に `$env:NVIM_APPNAME = 'nvim-code'` を設定してください。設定しない `nvim.exe` は既定プロファイルを使います。移行方法は[マニュアル](MANUAL.ja.md#以前の既定プロファイルから移行する)を参照してください。
+
 ```powershell
 # Ask the executable directly, bypassing any PowerShell profile launcher.
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $nvimBackup = "$nvimDir.backup-$stamp"
 if (Test-Path -LiteralPath $nvimDir) {
@@ -52,7 +61,7 @@ if (Test-Path -LiteralPath $nvimDir) {
     Write-Host "Neovim backup: $nvimBackup"
 }
 New-Item -ItemType Directory -Path (Split-Path -Parent $nvimDir) -Force -ErrorAction Stop | Out-Null
-Copy-Item -LiteralPath '.\nvim' -Destination $nvimDir -Recurse -ErrorAction Stop
+Copy-Item -LiteralPath '.\nvim-code' -Destination $nvimDir -Recurse -ErrorAction Stop
 ```
 
 ### 任意：WezTerm の設定
@@ -71,11 +80,11 @@ if (Test-Path -LiteralPath $weztermFile) {
 Copy-Item -LiteralPath '.\WezTerminal-Config\.wezterm.lua' -Destination $weztermFile -ErrorAction Stop
 ```
 
-通常、Neovim は `$env:LOCALAPPDATA\nvim` を使用し、WezTerm は `$HOME\.wezterm.lua` を読み込みます。WezTerm を再起動して `nvim` を起動し、最初のプラグインとツールのダウンロードが完了するまで待ってください。ソースファイルを開くと、言語サーバーのインストールが始まります。初回インストール後に Neovim を再起動し、`:checkhealth` と `:Mason` を実行してください。
+通常、Neovim は `$env:LOCALAPPDATA\nvim-code` を使用し、WezTerm は `$HOME\.wezterm.lua` を読み込みます。WezTerm を再起動して `$env:NVIM_APPNAME='nvim-code'; nvim.exe` を起動し、最初のプラグインとツールのダウンロードが完了するまで待ってください。ソースファイルを開くと、言語サーバーのインストールが始まります。初回インストール後に Neovim を再起動し、`:checkhealth` と `:Mason` を実行してください。
 
 ## 最初の動作確認
 
-練習用の Git プロジェクトで WezTerm を開き、`nvim README.md` を実行します。
+練習用の Git プロジェクトで WezTerm を開き、`$env:NVIM_APPNAME='nvim-code'; nvim.exe README.md` を実行します。
 初回ダウンロードの完了後に Neovim を再起動し、同じプロジェクトに戻ってください。
 ショートカットはノーマルモード（`Esc`）で、Space の後に各キーを順番に押します。
 
@@ -110,7 +119,7 @@ Copy-Item -LiteralPath '.\WezTerminal-Config\.wezterm.lua' -Destination $wezterm
 | `Space c v` | CSV/TSV の表表示を切り替え |
 | `Space z t` | Azure 用のプロジェクトターミナルを開く |
 
-`:Codex 8` または `:Claude 8` を使うと、専用の Neovim タブに独立した CLI セッションを 8 個開けます。画像や PDF を開くと、別の WezTerm プレビュータブが作成されます。これらの機能を使う前に、必要な外部ツールをインストールしてください。[マニュアル](MANUAL.ja.md#ai-セッションのワークスペース)と[クラウド設定ガイド](nvim/SETUP-CLOUD-TOOLS.ja.md)をご覧ください。
+`:Codex 8` または `:Claude 8` を使うと、専用の Neovim タブに独立した CLI セッションを 8 個開けます。画像や PDF を開くと、別の WezTerm プレビュータブが作成されます。これらの機能を使う前に、必要な外部ツールをインストールしてください。[マニュアル](MANUAL.ja.md#ai-セッションのワークスペース)と[クラウド設定ガイド](nvim-code/SETUP-CLOUD-TOOLS.ja.md)をご覧ください。
 
 ## オプション機能
 
@@ -118,7 +127,7 @@ Copy-Item -LiteralPath '.\WezTerminal-Config\.wezterm.lua' -Destination $wezterm
 ファイル名表示を切り替え、`:Oil` で編集可能なディレクトリを開けます。
 `:AICopyPath` または `:AICopyContext` で AI ツール向けのコード参照をコピーできます。
 Web と Markdown の整形には、利用可能な prettierd または prettier を使います。
-詳細は[更新メモ（英語）](nvim/UPGRADE_NOTES.md)を参照してください。
+詳細は[更新メモ（英語）](nvim-code/UPGRADE_NOTES.md)を参照してください。
 
 `Space u b` で壁紙管理を開き、フォルダー参照、お気に入り、ランダム選択、起動モードを使えます。
 初期状態では起動時にランダム選択します。Settings の Manual で画像を固定できます。
@@ -136,10 +145,10 @@ PowerShell ランチャーは対話的な `nvim` の引数がない場合に Cod
 
 ## ファイルと共有
 
-- `nvim/` は、インストールする Neovim 設定です。
+- `nvim-code/` は、インストールする Neovim 設定です。
 - `WezTerminal-Config/.wezterm.lua` は、Windows ターミナル用の補助設定です。
 - [MANUAL.ja.md](MANUAL.ja.md) には、設定済みの機能とローカル設定の説明があります。
-- `nvim/lazy-lock.json` はプラグインのリビジョンを記録します。設定を共有するときも保持してください。
+- `nvim-code/lazy-lock.json` はプラグインのリビジョンを記録します。設定を共有するときも保持してください。
 
 ソースリポジトリ：[Sinthwo/nvim-config](https://github.com/Sinthwo/nvim-config)。
 パスは現在の Windows ユーザーに合わせて解決されるため、固定のユーザー名やドライブ文字は不要です。
@@ -148,6 +157,6 @@ PowerShell ランチャーは対話的な `nvim` の引数がない場合に Cod
 
 壁紙の選択には、画像フォルダーからの相対パスを使用します。Git は選択ファイル、ログ、一時ファイル、ローカル環境ファイル、Terraform の状態ファイルとプランファイルを無視します。個人用のパスは、`OBSIDIAN_VAULT` や `NVIM_BACKGROUND_DIR` などのローカル環境変数で設定してください。
 
-現在の画像の出典は[壁紙のクレジット](nvim/backgrounds/CREDITS.ja.md)に記載されています。
+現在の画像の出典は[壁紙のクレジット](nvim-code/backgrounds/CREDITS.ja.md)に記載されています。
 
 新しい変更を共有する前に、[検証コマンド](MANUAL.ja.md#設定の検証)を実行し、追加した個人用のカスタマイズを確認してください。

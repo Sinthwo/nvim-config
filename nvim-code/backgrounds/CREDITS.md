@@ -6,5 +6,5 @@ The [image catalog](README.md#images-and-sources) lists the current files and th
 
 ## Dashboard logo
 
-Source for the shark dashboard image, `nvim/dashboard-logo.png`:
+Source for the shark dashboard image, `nvim-code/dashboard-logo.png`:
 [r/marvelrivals Reddit post](https://www.reddit.com/r/marvelrivals/comments/1hc1b32/dear_jeff_haters_this_is_what_your_hatred_will/).

@@ -1,9 +1,10 @@
 # Japanese Markdown and Obsidian on Windows
 
 Install this profile using the [profile guide](../../NeovimProfiles/README.md).
-Use Neovim 0.12+ for the pinned Tree-sitter plugins. Run `:Lazy restore`, then
-`:JPMarkdownParsers`; parser installation needs Tree-sitter CLI 0.26.1+, `curl`,
-`tar`, and a C compiler in PATH. Reopen a Markdown note when installation ends.
+Use Neovim 0.12+ for the pinned Tree-sitter plugins. With Git in PATH, run
+`:JPMarkdownInstall` and let the plugin installation finish. Then run
+`:JPMarkdownParsers`. Parser installation needs Tree-sitter CLI 0.26.1+,
+`curl`, `tar`, and a C compiler in PATH. Reopen a Markdown note afterward.
 
 Run `:JPSetup` to select and confirm an existing vault containing `.obsidian`.
 Restart the Japanese profile afterward. Its `jp-settings.json` stores the
@@ -14,6 +15,7 @@ local vault path and optional Anki settings; the coding profile's
 | --- | --- |
 | `:JPMarkdownToggle` / `Space j R` | Toggle Markdown decoration |
 | `:JPMarkdownStatus` | Inspect renderer, parser, and verified vault |
+| `:JPMarkdownInstall` | Install optional, pinned Markdown plugins |
 | `:JPMarkdownParsers` | Install the four Markdown-related parsers |
 | `:Obsidian quick_switch` | Find an existing vault note |
 | `:Obsidian search` | Search vault text (requires `rg`) |

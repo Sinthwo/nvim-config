@@ -18,7 +18,7 @@ function global:Invoke-NvimProfile {
         if ($canPrompt) {
             Write-Host ''
             Write-Host 'Choose Neovim workspace:'
-            Write-Host '  1  Coding (existing configuration)'
+            Write-Host '  1  Coding'
             Write-Host '  2  Japanese writing (isolated configuration)'
             $answer = Read-Host 'Workspace [1]'
             if ($answer -eq '2') { $choice='Japanese' }
@@ -31,7 +31,7 @@ function global:Invoke-NvimProfile {
         if ($choice -eq 'Japanese') {
             $env:NVIM_APPNAME = 'nvim-jp'
         } else {
-            Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue
+            $env:NVIM_APPNAME = 'nvim-code'
         }
         & $exe.Source @NvimArgs
         $global:LASTEXITCODE = $LASTEXITCODE

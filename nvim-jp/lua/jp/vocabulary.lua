@@ -144,7 +144,8 @@ local function note(word, reading, meaning, kind, example, source, details)
       end
     end)
 end
-function M.add()
+function M.add(seed)
+  seed = seed or {}
   if not settings.require_root() then return end
   input('Japanese word (required): ', function(word)
     if word == '' then return end
@@ -156,7 +157,7 @@ function M.add()
             local function finish(details)
               input('Source (optional): ', function(source)
                 note(word, reading, meaning, kind, example, source, details)
-              end)
+              end, seed.source)
             end
             if example == '' then
               finish({})
@@ -172,10 +173,10 @@ function M.add()
               end)
             end
           end)
-        end)
-      end)
-    end)
-  end)
+        end, seed.word_type)
+      end, seed.meaning)
+    end, seed.reading)
+  end, seed.word)
 end
 
 -- Enrich an existing vocabulary note without overwriting existing fields.

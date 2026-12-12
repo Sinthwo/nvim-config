@@ -45,8 +45,8 @@ Set-Location -LiteralPath '.\nvim-config'
 ```
 
 Close Neovim, then open PowerShell in the repository folder and run the commands
-below. Any existing configuration is moved to a timestamped backup before the
-new files are copied. Installed plugin data is kept.
+below. Any existing `nvim-code` configuration is moved to a timestamped backup
+before the new files are copied. Its existing plugin data is kept.
 
 The commands stop on file-operation errors. Keep the printed backup path.
 For an existing installation, read [Updating and restoring](MANUAL.md#updating-and-restoring)
@@ -54,8 +54,15 @@ before replacing files; it explains how to keep local settings.
 
 ```powershell
 # Ask the executable directly, bypassing any PowerShell profile launcher.
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $nvimBackup = "$nvimDir.backup-$stamp"
 if (Test-Path -LiteralPath $nvimDir) {
@@ -63,7 +70,7 @@ if (Test-Path -LiteralPath $nvimDir) {
     Write-Host "Neovim backup: $nvimBackup"
 }
 New-Item -ItemType Directory -Path (Split-Path -Parent $nvimDir) -Force -ErrorAction Stop | Out-Null
-Copy-Item -LiteralPath '.\nvim' -Destination $nvimDir -Recurse -ErrorAction Stop
+Copy-Item -LiteralPath '.\nvim-code' -Destination $nvimDir -Recurse -ErrorAction Stop
 ```
 
 ### Optional: WezTerm configuration
@@ -82,15 +89,19 @@ if (Test-Path -LiteralPath $weztermFile) {
 Copy-Item -LiteralPath '.\WezTerminal-Config\.wezterm.lua' -Destination $weztermFile -ErrorAction Stop
 ```
 
-Neovim normally uses `$env:LOCALAPPDATA\nvim`. WezTerm reads
-`$HOME\.wezterm.lua`. Restart WezTerm, launch `nvim`, and allow the initial
+The coding profile normally uses `$env:LOCALAPPDATA\nvim-code`. Install the
+[profile launcher](NeovimProfiles/README.md#install-the-japanese-profile) to use
+`nvim-code`, or set `$env:NVIM_APPNAME = 'nvim-code'` before running `nvim.exe`.
+Without the launcher or that environment variable, `nvim.exe` uses Neovim's
+default `nvim` profile. WezTerm reads `$HOME\.wezterm.lua`. Restart WezTerm,
+launch the coding profile, and allow the initial
 plugin and tool downloads to finish. Open a source file to trigger language
 server installation. Restart Neovim after the first installation, then run
 `:checkhealth` and `:Mason`.
 
 ## First successful session
 
-Open WezTerm in a disposable Git project, then run `nvim README.md`. Wait for
+Open WezTerm in a disposable Git project, then run `$env:NVIM_APPNAME='nvim-code'; nvim.exe README.md`. Wait for
 the initial downloads, restart Neovim, and return to that project. Use Normal
 mode (`Esc`) for the shortcuts below; press each Space sequence one key at a time.
 
@@ -130,7 +141,7 @@ Use `:Codex 8` or `:Claude 8` to open eight independent CLI sessions in a
 dedicated Neovim tab. Opening an image or PDF creates a separate WezTerm preview
 tab. Install the required external tools before using these features; see the
 [manual](MANUAL.md#ai-session-workspaces) and
-[cloud setup guide](nvim/SETUP-CLOUD-TOOLS.md).
+[cloud setup guide](nvim-code/SETUP-CLOUD-TOOLS.md).
 
 ## Optional features
 
@@ -138,7 +149,7 @@ Review changes with `:CodeDiff` or `:MiniDiffOverlay`, toggle split filenames
 with `:InclineToggle`, and open an editable directory buffer with `:Oil`.
 Use `:AICopyPath` or `:AICopyContext` to copy code references for AI tools.
 Web and Markdown formatting uses prettierd or prettier when available.
-See the [upgrade notes](nvim/UPGRADE_NOTES.md) for usage and installation details.
+See the [upgrade notes](nvim-code/UPGRADE_NOTES.md) for usage and installation details.
 
 `Space u b` opens a wallpaper manager with folder browsing, favorites, shuffle,
 and startup modes. Random startup rotation is the default; choose Manual in
@@ -158,10 +169,10 @@ for focusing and enlarging running sessions.
 
 ## Files and sharing
 
-- `nvim/` is the Neovim configuration to install.
+- `nvim-code/` is the Neovim configuration to install.
 - `WezTerminal-Config/.wezterm.lua` is the companion Windows terminal config.
 - [MANUAL.md](MANUAL.md) explains all configured features and local settings.
-- `nvim/lazy-lock.json` records plugin revisions; keep it when sharing the config.
+- `nvim-code/lazy-lock.json` records plugin revisions; keep it when sharing the config.
 
 Source repository: [Sinthwo/nvim-config](https://github.com/Sinthwo/nvim-config).
 Paths resolve for the current Windows user; no fixed username or drive letter
@@ -173,7 +184,7 @@ state and plan files. Set personal paths through local environment variables
 such as `OBSIDIAN_VAULT` and `NVIM_BACKGROUND_DIR`.
 
 Sources for the current images are listed in
-[wallpaper credits](nvim/backgrounds/CREDITS.md).
+[wallpaper credits](nvim-code/backgrounds/CREDITS.md).
 
 Before sharing new changes, run the [validation commands](MANUAL.md#validate-the-configuration)
 and review any personal customization you added.

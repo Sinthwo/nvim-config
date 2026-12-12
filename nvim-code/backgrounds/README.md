@@ -57,7 +57,7 @@ Older absolute paths still work and become relative when rewritten.
 ## Use a different image folder
 
 The default folder is Neovim's `stdpath("config")` plus `backgrounds`, normally
-`$env:LOCALAPPDATA\nvim\backgrounds` on Windows. Set `NVIM_BACKGROUND_DIR` to the
+`$env:LOCALAPPDATA\nvim-code\backgrounds` on Windows. Set `NVIM_BACKGROUND_DIR` to the
 same absolute directory, or the same `~/...` home-relative directory, in
 Neovim and WezTerm. Restart both applications after changing the variable.
 

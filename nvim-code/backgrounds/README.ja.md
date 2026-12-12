@@ -49,7 +49,7 @@ PNG、JPG/JPEG、GIF、BMP、WebP に対応し、SVG は対象外です。Snacks
 
 ## 別の画像フォルダーを使う
 
-既定のフォルダーは Neovim の `stdpath("config")` 内の `backgrounds` で、Windows では通常 `$env:LOCALAPPDATA\nvim\backgrounds` です。Neovim と WezTerm の `NVIM_BACKGROUND_DIR` を同じ絶対パス、またはホームからの相対パス `~/...` に設定してください。変数を変更したら両方のアプリケーションを再起動します。
+既定のフォルダーは Neovim の `stdpath("config")` 内の `backgrounds` で、Windows では通常 `$env:LOCALAPPDATA\nvim-code\backgrounds` です。Neovim と WezTerm の `NVIM_BACKGROUND_DIR` を同じ絶対パス、またはホームからの相対パス `~/...` に設定してください。変数を変更したら両方のアプリケーションを再起動します。
 
 永続的なユーザー設定には次の PowerShell ブロックを実行し、フォルダーに画像を追加してから、
 WezTerm と Neovim を完全に再起動して値を反映させてください。

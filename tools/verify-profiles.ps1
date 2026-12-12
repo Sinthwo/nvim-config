@@ -33,17 +33,20 @@ try {
     Assert-Profile ($env:NVIM_APPNAME -eq 'existing-profile') 'Previous environment is restored'
     Assert-Profile ($LASTEXITCODE -eq 7) 'Exit status is preserved'
     nvim-code 'main.lua'
-    Assert-Profile ([string]::IsNullOrEmpty($script:calls[-1].AppName)) 'Coding uses the default profile'
+    Assert-Profile ($script:calls[-1].AppName -eq 'nvim-code') 'Coding uses its own profile'
+    Assert-Profile ($script:calls[-1].Arguments.Count -eq 1 -and $script:calls[-1].Arguments[0] -eq 'main.lua') 'Coding forwards arguments'
     Assert-Profile ($env:NVIM_APPNAME -eq 'existing-profile') 'Coding restores previous app name'
     nvim '--headless' '-u' 'NONE'
     Assert-Profile ($script:calls[-1].Arguments[0] -eq '--headless') 'Automatic headless launch bypasses menu'
-    Assert-Profile ([string]::IsNullOrEmpty($script:calls[-1].AppName)) 'Automatic file/flag launches use Coding'
+    Assert-Profile ($script:calls[-1].AppName -eq 'nvim-code') 'Automatic file/flag launches use Coding'
     $env:CI = 'true'
     nvim
-    Assert-Profile ([string]::IsNullOrEmpty($script:calls[-1].AppName)) 'CI without arguments bypasses menu'
+    Assert-Profile ($script:calls[-1].AppName -eq 'nvim-code') 'CI without arguments bypasses menu'
     Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue
     nvim-jp
     Assert-Profile ([string]::IsNullOrEmpty($env:NVIM_APPNAME)) 'Originally absent app name remains absent'
+    nvim-code
+    Assert-Profile ([string]::IsNullOrEmpty($env:NVIM_APPNAME)) 'Coding restores an originally absent app name'
     $env:NVIM_APPNAME = 'existing-profile'
     $script:failLaunch = $true
     $failed = $false

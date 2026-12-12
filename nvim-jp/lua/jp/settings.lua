@@ -1,6 +1,6 @@
 local M = {}
 local path = vim.fn.stdpath("config") .. "/jp-settings.json"
-local defaults = { vault = "", japanese_root = "", anki = { enabled = false, deck = "", model = "", front_field = "", back_field = "" } }
+local defaults = { vault = "", japanese_root = "", local_root = "", notes_source = "vault", anki = { enabled = false, deck = "", model = "", front_field = "", back_field = "" } }
 local function notify(message, level) vim.notify(message, level or vim.log.levels.INFO, { title = "Japanese Profile" }) end
 function M.path() return path end
 function M.load()
@@ -21,6 +21,12 @@ function M.save(settings)
 end
 function M.root()
   local s = M.load()
+  if s.notes_source == "local" then
+    if type(s.local_root) == "string" and s.local_root ~= "" and vim.fn.isdirectory(s.local_root) == 1 then
+      return s.local_root
+    end
+    return nil
+  end
   local paths=require("jp.paths")
   if s.vault~="" and s.japanese_root~="" and vim.fn.isdirectory(s.vault)==1
     and vim.fn.isdirectory(s.vault.."/.obsidian")==1
@@ -30,7 +36,7 @@ function M.root()
 end
 function M.require_root()
   local root = M.root()
-  if not root then notify("Configure a verified Obsidian vault first with :JPSetup", vim.log.levels.WARN) end
+  if not root then notify("Choose a Markdown folder with :JapaneseWorkspace or an Obsidian vault with :JPSetup", vim.log.levels.WARN) end
   return root
 end
 return M

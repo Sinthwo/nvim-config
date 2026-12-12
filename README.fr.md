@@ -43,10 +43,19 @@ Les commandes s’arrêtent si une opération sur les fichiers échoue. Conserve
 Pour une installation existante, consultez d’abord [Mise à jour et restauration](MANUAL.fr.md#mise-à-jour-et-restauration)
 pour conserver vos réglages locaux.
 
+Le profil de code utilise `NVIM_APPNAME=nvim-code`. Chargez le [lanceur de profils (anglais)](NeovimProfiles/README.md#install-the-japanese-profile) pour utiliser `nvim-code`, ou définissez `$env:NVIM_APPNAME = 'nvim-code'` avant `nvim.exe`. Sans ce réglage, `nvim.exe` utilise le profil par défaut. La migration est décrite dans le [manuel](MANUAL.fr.md#migrer-depuis-le-profil-par-défaut).
+
 ```powershell
 # Ask the executable directly, bypassing any PowerShell profile launcher.
-$nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the Neovim config directory.' }
+$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
+try {
+    $env:NVIM_APPNAME = 'nvim-code'
+    $nvimDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $nvimDir) { throw 'Could not find the coding config directory.' }
+} finally {
+    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
+    else { $env:NVIM_APPNAME = $previousApp }
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $nvimBackup = "$nvimDir.backup-$stamp"
 if (Test-Path -LiteralPath $nvimDir) {
@@ -54,7 +63,7 @@ if (Test-Path -LiteralPath $nvimDir) {
     Write-Host "Neovim backup: $nvimBackup"
 }
 New-Item -ItemType Directory -Path (Split-Path -Parent $nvimDir) -Force -ErrorAction Stop | Out-Null
-Copy-Item -LiteralPath '.\nvim' -Destination $nvimDir -Recurse -ErrorAction Stop
+Copy-Item -LiteralPath '.\nvim-code' -Destination $nvimDir -Recurse -ErrorAction Stop
 ```
 
 ### Facultatif : configuration WezTerm
@@ -73,11 +82,11 @@ if (Test-Path -LiteralPath $weztermFile) {
 Copy-Item -LiteralPath '.\WezTerminal-Config\.wezterm.lua' -Destination $weztermFile -ErrorAction Stop
 ```
 
-Neovim utilise normalement `$env:LOCALAPPDATA\nvim`. WezTerm lit `$HOME\.wezterm.lua`. Redémarrez WezTerm, lancez `nvim` et laissez les téléchargements initiaux des plugins et des outils se terminer. Ouvrez un fichier source pour déclencher l’installation du serveur de langage. Redémarrez Neovim après la première installation, puis exécutez `:checkhealth` et `:Mason`.
+Neovim utilise normalement `$env:LOCALAPPDATA\nvim-code`. WezTerm lit `$HOME\.wezterm.lua`. Redémarrez WezTerm, lancez `$env:NVIM_APPNAME='nvim-code'; nvim.exe` et laissez les téléchargements initiaux des plugins et des outils se terminer. Ouvrez un fichier source pour déclencher l’installation du serveur de langage. Redémarrez Neovim après la première installation, puis exécutez `:checkhealth` et `:Mason`.
 
 ## Première session réussie
 
-Ouvrez WezTerm dans un projet Git d’essai et lancez `nvim README.md`. Attendez
+Ouvrez WezTerm dans un projet Git d’essai et lancez `$env:NVIM_APPNAME='nvim-code'; nvim.exe README.md`. Attendez
 les téléchargements initiaux, redémarrez Neovim et revenez au projet. Utilisez
 le mode normal (`Esc`) pour les raccourcis ; saisissez les séquences Space touche par touche.
 
@@ -112,7 +121,7 @@ La touche leader est **Espace**. Appuyez successivement sur les touches indiqué
 | `Space c v` | Activer ou désactiver l’affichage tabulaire CSV/TSV |
 | `Space z t` | Ouvrir un terminal du projet pour Azure |
 
-Utilisez `:Codex 8` ou `:Claude 8` pour ouvrir huit sessions CLI indépendantes dans un onglet Neovim dédié. L’ouverture d’une image ou d’un PDF crée un onglet d’aperçu WezTerm distinct. Installez les outils externes requis avant d’utiliser ces fonctionnalités ; consultez le [manuel](MANUAL.fr.md#espaces-de-travail-des-sessions-ia) et le [guide de configuration cloud](nvim/SETUP-CLOUD-TOOLS.fr.md).
+Utilisez `:Codex 8` ou `:Claude 8` pour ouvrir huit sessions CLI indépendantes dans un onglet Neovim dédié. L’ouverture d’une image ou d’un PDF crée un onglet d’aperçu WezTerm distinct. Installez les outils externes requis avant d’utiliser ces fonctionnalités ; consultez le [manuel](MANUAL.fr.md#espaces-de-travail-des-sessions-ia) et le [guide de configuration cloud](nvim-code/SETUP-CLOUD-TOOLS.fr.md).
 
 ## Fonctionnalités facultatives
 
@@ -120,7 +129,7 @@ Examinez les modifications avec `:CodeDiff` ou `:MiniDiffOverlay`, affichez les 
 des fichiers dans les fenêtres avec `:InclineToggle` et ouvrez un dossier modifiable avec `:Oil`.
 Utilisez `:AICopyPath` ou `:AICopyContext` pour copier des références de code pour les outils IA.
 Le formatage Web et Markdown utilise prettierd ou prettier, selon leur disponibilité.
-Consultez les [notes de mise à jour (anglais)](nvim/UPGRADE_NOTES.md) pour les détails.
+Consultez les [notes de mise à jour (anglais)](nvim-code/UPGRADE_NOTES.md) pour les détails.
 
 `Space u b` ouvre le gestionnaire de fonds d’écran : dossiers, favoris, sélection aléatoire
 et modes de démarrage. Par défaut, une image est choisie aléatoirement au démarrage ;
@@ -140,10 +149,10 @@ pour sélectionner ou agrandir les sessions en cours.
 
 ## Fichiers et partage
 
-- `nvim/` contient la configuration Neovim à installer.
+- `nvim-code/` contient la configuration Neovim à installer.
 - `WezTerminal-Config/.wezterm.lua` est la configuration complémentaire du terminal Windows.
 - [MANUAL.fr.md](MANUAL.fr.md) explique toutes les fonctionnalités configurées et les paramètres locaux.
-- `nvim/lazy-lock.json` consigne les révisions des plugins ; conservez-le lorsque vous partagez la configuration.
+- `nvim-code/lazy-lock.json` consigne les révisions des plugins ; conservez-le lorsque vous partagez la configuration.
 
 Dépôt source : [Sinthwo/nvim-config](https://github.com/Sinthwo/nvim-config).
 Les chemins sont résolus pour l’utilisateur Windows actuel, sans nom
@@ -153,6 +162,6 @@ d’utilisateur ni lettre de lecteur fixe.
 
 Les fonds d’écran sélectionnés utilisent des chemins relatifs au dossier des images. Git ignore le fichier de sélection, les journaux, les fichiers temporaires, les fichiers d’environnement locaux ainsi que les fichiers d’état et de plan Terraform. Définissez les chemins personnels à l’aide de variables d’environnement locales telles que `OBSIDIAN_VAULT` et `NVIM_BACKGROUND_DIR`.
 
-Les sources des images actuelles figurent dans les [crédits des fonds d’écran](nvim/backgrounds/CREDITS.fr.md).
+Les sources des images actuelles figurent dans les [crédits des fonds d’écran](nvim-code/backgrounds/CREDITS.fr.md).
 
 Avant de partager de nouvelles modifications, exécutez les [commandes de validation](MANUAL.fr.md#validation-de-la-configuration) et vérifiez les personnalisations personnelles que vous avez ajoutées.

@@ -1,6 +1,8 @@
 {
   "vault": "",
   "japanese_root": "",
+  "local_root": "",
+  "notes_source": "vault",
   "anki": {
     "enabled": false,
     "deck": "",
