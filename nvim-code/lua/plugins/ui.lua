@@ -623,6 +623,11 @@ return {
             "diagnostics",
 
             {
+              function() return require("config.ai_panel").status() end,
+              cond = function() return vim.o.columns >= 100 end,
+            },
+
+            {
               ram_usage,
 
               cond = function()

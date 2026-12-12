@@ -407,6 +407,21 @@ stored locally.
 
 ## AI session workspaces
 
+For a single bottom panel, use `:CodexPrompt` or `:ClaudePrompt` (interactive
+aliases `:Codex_Prompt` and `:Claude_Prompt`). These start the real CLI in the
+current project. Press `Esc` twice to leave terminal input, then use `:AIHide`
+to hide the panel while its process continues. Run the prompt command again to
+reopen it; use `:AIStop` from the panel to stop the process. Closing Neovim
+also ends its terminal processes.
+
+With Node.js on PATH, per-session hooks reopen a hidden panel after a response;
+Claude can also reopen for a permission request. If you switch tabs, a
+notification is shown instead of changing tabs. Codex's panel uses a temporary
+per-process notification override, so the global Codex `notify` command does
+not run for that panel. Other sessions retain their existing settings. The
+status line shows panel state and `tokens —`: reliable interactive token counts
+are not yet available. CLI permissions and approval settings are unchanged.
+
 Install the external [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) and/or
 [Claude Code](https://code.claude.com/docs/en/setup), sign in using their own
 instructions. Check `codex --version` and `claude --version` in the terminal
@@ -757,6 +772,7 @@ or change your active Neovim configuration:
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua

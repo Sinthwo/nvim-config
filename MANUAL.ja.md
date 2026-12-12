@@ -306,6 +306,8 @@ prettier-plugin-astro も必要です。整形は引き続き `Space c f` で手
 
 ## AI セッションのワークスペース
 
+`:CodexPrompt` と `:ClaudePrompt` は現在のプロジェクトの下部に各 CLI を開きます。`:Codex_Prompt` と `:Claude_Prompt` は対話用の別名です。`Esc` を2回押してから `:AIHide` を実行するとプロセスを動かしたまま隠せます。元のコマンドで再表示し、`:AIStop` で選択中のプロセスを停止します。Neovim を終了するとプロセスも終了します。Node.js があれば応答後にパネルが再表示され、別タブでは通知されます。正確なトークン数は未対応のため `tokens —` と表示します。この Codex パネルではプロセス固有のフックがグローバルの `notify` 設定を置き換え、他のセッションには影響しません。
+
 外部の [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) または [Claude Code](https://code.claude.com/docs/en/setup) をインストールし、それぞれの案内に従ってサインインしてください。Neovim を起動するターミナルで `codex --version` と `claude --version` を確認します。`Space a c` と `Space a C` は、それぞれ 1 つのターミナルを開きます。次のコマンドは、1 つ以上のセッションを含む専用の **Neovim タブページ** を作成します。
 
 | コマンド | 操作 |
@@ -556,6 +558,7 @@ git config user.email 'YOUR_GITHUB_NOREPLY_EMAIL'
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua

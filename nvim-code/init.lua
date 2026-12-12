@@ -6,6 +6,7 @@ require("config.filetypes")
 require("config.lazy")
 require("config.autocmds")
 require("config.keymaps")
+require("config.ai_panel").setup()
 require("config.background").setup()
 -- Extra commands do not affect existing keymaps or wallpaper controls.
 require("config.ai_context").setup()

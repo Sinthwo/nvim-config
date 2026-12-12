@@ -18,6 +18,7 @@ try {
         New-Item -ItemType Directory -Path $target -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repo "$app/init.lua") -Destination $target
         Copy-Item -LiteralPath (Join-Path $repo "$app/lua") -Destination $target -Recurse
+        if ($app -eq 'nvim-code') { Copy-Item -LiteralPath (Join-Path $repo "$app/scripts") -Destination $target -Recurse }
     }
     if ($PluginSource) {
         if (-not (Test-Path -LiteralPath (Join-Path $PluginSource 'lazy.nvim/lua/lazy/init.lua') -PathType Leaf)) { throw 'PluginSource must be a plugin cache containing lazy.nvim.' }

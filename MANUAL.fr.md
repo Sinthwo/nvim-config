@@ -312,6 +312,8 @@ Le terminal s’ouvre à la racine du projet, identifiée à partir de Git, des 
 
 ## Espaces de travail des sessions IA
 
+`:CodexPrompt` et `:ClaudePrompt` ouvrent le CLI correspondant en bas du projet courant ; `:Codex_Prompt` et `:Claude_Prompt` sont des alias interactifs. Appuyez deux fois sur `Esc`, puis utilisez `:AIHide` pour masquer le panneau sans arrêter le processus. La commande de départ le rouvre ; `:AIStop` arrête le processus ciblé. Fermer Neovim arrête aussi ses processus. Avec Node.js, le panneau se rouvre après une réponse ; si un autre onglet est actif, une notification apparaît. La barre affiche `tokens —`, car le nombre fiable de tokens n'est pas encore disponible. Pour ce panneau Codex, le hook local au processus remplace le réglage global `notify` ; les autres sessions restent inchangées.
+
 Installez la [CLI Codex](https://learn.chatgpt.com/docs/codex/cli) et/ou [Claude Code](https://code.claude.com/docs/en/setup), puis connectez-vous en suivant leurs instructions. Vérifiez `codex --version` et `claude --version` dans le terminal utilisé pour lancer Neovim. `Space a c` et `Space a C` ouvrent chacun un terminal unique. Les commandes suivantes créent un **onglet Neovim** dédié contenant une ou plusieurs sessions :
 
 | Commande | Action |
@@ -568,6 +570,7 @@ Depuis le dossier du dépôt dans PowerShell, exécutez les commandes suivantes.
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
