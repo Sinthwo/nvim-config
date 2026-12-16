@@ -242,7 +242,8 @@ requirements and troubleshooting.
 | `:JapaneseGrammar B1` | Open German-language grammar units at the selected stage |
 | `:JapaneseConversation` | Practise standalone everyday roleplay |
 | `:JapaneseKanji` / `:JapaneseWordPacks` | Practise themed Kanji and vocabulary |
-| `:JapaneseDaily` / `:JapaneseMistakes` | See the daily queue or revisit due exercises from earlier mistakes |
+| `:JapaneseStudyQueue` / dashboard `S` | Start a short review and then resume the beginner lesson |
+| `:JapaneseDaily` / `:JapaneseMistakes` | Browse daily practice or revisit due exercises from earlier mistakes |
 | `:JapaneseFlashcards` / `:JapaneseReview Kanji` | Add cards or review cards due. Omit the category to review all cards |
 | `:JapaneseDifficultCards` | Browse cards rated Again and review them when due |
 | `:JapaneseProgress` | See recorded time, answers and card reviews for today, seven days and 30 days |
@@ -271,6 +272,14 @@ question or conversation node reached within a step. The beginner course focuses
 on first conversations and Kana.
 
 ### Curriculum and daily practice
+
+Press **S** on the Japanese dashboard or run `:JapaneseStudyQueue` for a
+short offline review. It includes up to three due flashcards and two due
+exercises from earlier mistakes. Each rating or answer saves as you go.
+Press Escape to end the review early. After the recap, choose **Continue
+lesson** to resume your saved place in the beginner course, or **Finish**
+to end the session. When reviews are clear, the queue can take you straight
+to the lesson.
 
 Open `:JapaneseDaily` or press **T** on the dashboard. The menu shows how many
 flashcards, graded exercises, and earlier mistakes are due, and suggests the

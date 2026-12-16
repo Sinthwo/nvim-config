@@ -52,7 +52,7 @@ dashboard_state.get = function()
 end
 vim.cmd('Japanese')
 dashboard_text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
-check(dashboard_text:find('review due flashcards', 1, true), 'Dashboard recommends due reviews first')
+check(dashboard_text:find('Press S for a short review', 1, true), 'Dashboard recommends the short queue when reviews are due')
 dashboard_state.get = real_get
 vim.cmd("bwipeout")
 local settings = require("jp.settings")

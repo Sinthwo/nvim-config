@@ -125,11 +125,12 @@ function M.show()
   end
   local data = state.get()
   local stats = summary(data)
+  local queue = data and require('jp.study_queue').plan(data)
   local next_action
   if not data then
     next_action = 'Study data needs attention: press H for health checks.'
-  elseif cards.summary(data, os.time()).due > 0 then
-    next_action = 'Next: press r to review due flashcards.'
+  elseif queue.due_cards > 0 or queue.due_mistakes > 0 then
+    next_action = ('Press S for a short review (%d due cards, %d due mistakes).'):format(queue.due_cards, queue.due_mistakes)
   elseif not data.lesson.completed then
     next_action = data.lesson.last_activity and 'Next: press Enter to continue your lesson.'
       or 'Next: press Enter to start your first lesson.'
@@ -154,7 +155,7 @@ function M.show()
     '   L      Listening                 A  AI teacher prompt',
     '   C      Conversation              G  Grammar',
     '   T      Daily study                K  Kanji trainer',
-    '   V      Vocabulary packs',
+    '   S      Short study queue          V  Vocabulary packs',
     '',
     '   DAILY WRITING                   STUDY & PRACTICE',
     '   j  Today\'s journal             t  Daily study plan',
@@ -177,9 +178,10 @@ function M.show()
     '   Japanese input: Win+Space, then IME Hiragana (あ)',
     '',
   })
-  vim.cmd('enew')
+  if vim.bo.filetype ~= 'jp_dashboard' then vim.cmd('enew') end
   local buf=vim.api.nvim_get_current_buf()
   vim.bo[buf].buftype='nofile'; vim.bo[buf].bufhidden='wipe';vim.bo[buf].swapfile=false
+  vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf,0,-1,false,items)
   vim.bo[buf].modifiable=false;vim.bo[buf].filetype='jp_dashboard'
   vim.wo.number = false
@@ -190,7 +192,7 @@ function M.show()
   map('C','JapaneseConversation')
   map('G','JapaneseGrammar')
   map('T','JapaneseDaily');map('K','JapaneseKanji')
-  map('V','JapaneseWordPacks')
+  map('S','JapaneseStudyQueue');map('V','JapaneseWordPacks')
   map('j','JPToday');map('w','JPWriting');map('e','JPExercises')
   map('t','JPDaily');map('x','JPKanaQuiz');map('z','JPVocabQuiz')
   map('1','JPKanaChart');map('2','JPKanjiList');map('3','JPKanjiQuiz');map('4','JPVocabDetails')
@@ -199,6 +201,8 @@ function M.show()
   map('f','JPFind');map('s','JPSearch');map('d','JPDictionary');map('p','JPProgress')
   map('a','JPAnki');map('u','JapaneseWorkspace');map('o','JPSetup');map('h','JPHelp');map('I','JapaneseIME');map('R','JPMarkdownToggle');map('q','bd!')
   vim.api.nvim_set_hl(0,'JPHeader',{link='Title',default=true})
-  vim.api.nvim_buf_add_highlight(buf,-1,'JPHeader',1,0,-1)
+  local highlights = vim.api.nvim_create_namespace('JapaneseDashboard')
+  vim.api.nvim_buf_clear_namespace(buf, highlights, 0, -1)
+  vim.api.nvim_buf_add_highlight(buf,highlights,'JPHeader',1,0,-1)
 end
 return M

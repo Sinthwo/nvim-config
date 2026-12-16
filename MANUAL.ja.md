@@ -473,6 +473,9 @@ nvim
 プラグインキャッシュはローカルに作成します。保管庫の設定後にプロファイルを再起動してください。
 両プロファイルで Neovim 0.12 以降を使用します。[日本語学習ヘルプ（英語）](nvim-jp/JP-HELP.md)も参照してください。
 
+日本語学習ダッシュボードで **S** を押すか `:JapaneseStudyQueue` を実行すると、
+復習期限のカードと以前間違えた練習問題を短時間で見直し、レッスンを再開できます。
+
 ## WezTerm と壁紙
 
 付属の壁紙の出典は[画像クレジット](nvim-code/backgrounds/CREDITS.ja.md)に記載されています。
@@ -586,6 +589,7 @@ nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-ai-controls.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-queue.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-setup.ps1

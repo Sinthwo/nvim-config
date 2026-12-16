@@ -121,7 +121,7 @@ function M.rate(id, rating, now, previous_review_count)
   end)
 end
 
-local function due_cards(data, now, kind)
+function M.due_cards(data, now, kind)
   local due = {}
   for id, card in pairs(data.cards) do
     if card.due <= now and (not kind or kind == card.kind) then due[#due + 1] = id end
@@ -133,20 +133,50 @@ local function due_cards(data, now, kind)
   return due
 end
 
-local function review_cards(data, due)
+function M.review_card(id, completed, cancelled, prefix)
+  local data = state.get()
+  if not data then
+    if cancelled then cancelled('save_failed') end
+    return
+  end
+  local card = data.cards[id]
+  if not card or card.due > os.time() then
+    if cancelled then cancelled('unavailable') end
+    return
+  end
+
+  vim.ui.select({ 'Reveal', 'Stop' }, { prompt = (prefix or '') .. card.front }, function(action)
+    if action ~= 'Reveal' then
+      if cancelled then cancelled() end
+      return
+    end
+    vim.ui.select(ratings, { prompt = card.front .. '  →  ' .. card.back }, function(_, rating)
+      if not rating then
+        if cancelled then cancelled() end
+        return
+      end
+      local saved = M.rate(id, rating, os.time(), card.review_count or 0)
+      if saved then
+        if completed then completed(saved) end
+      elseif cancelled then
+        cancelled('save_failed')
+      end
+    end)
+  end)
+end
+
+local function review_cards(due)
   if #due == 0 then return vim.notify('No Japanese flashcards due.') end
   local function show(index)
     local id = due[index]
     if not id then return vim.notify('Japanese flashcard review complete.') end
-    local card = data.cards[id]
-    vim.ui.select({ 'Reveal', 'Stop' }, { prompt = ('[%d/%d] %s'):format(index, #due, card.front) }, function(action)
-      if action ~= 'Reveal' then return end
-      vim.ui.select(ratings, { prompt = card.front .. '  →  ' .. card.back }, function(_, rating)
-        if rating and M.rate(id, rating, os.time(), card.review_count or 0) then
-          vim.schedule(function() show(index + 1) end)
-        end
-      end)
-    end)
+    M.review_card(id, function()
+      vim.schedule(function() show(index + 1) end)
+    end, function(reason)
+      if reason == 'unavailable' then
+        vim.notify('This flashcard is no longer due. Reopen the review queue.', vim.log.levels.WARN)
+      end
+    end, ('[%d/%d] '):format(index, #due))
   end
   show(1)
 end
@@ -156,7 +186,7 @@ function M.review(kind)
     return vim.notify('Choose Vocabulary, Kanji, Grammar or Sentence.', vim.log.levels.WARN)
   end
   local data = state.get()
-  if data then review_cards(data, due_cards(data, os.time(), kind)) end
+  if data then review_cards(M.due_cards(data, os.time(), kind)) end
 end
 
 function M.difficult(data)
@@ -189,7 +219,7 @@ function M.browse_difficult()
     end,
   }, function(entry)
     if not entry then return end
-    if entry.card.due <= now then return review_cards(data, { entry.id }) end
+    if entry.card.due <= now then return review_cards({ entry.id }) end
     vim.notify(entry.card.front .. '  →  ' .. entry.card.back)
   end)
 end

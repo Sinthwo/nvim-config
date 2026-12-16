@@ -90,23 +90,33 @@ local function normalized(text)
   return vim.fn.tolower(vim.trim(text)):gsub('[.!?]+$', ''):gsub('。$', '')
 end
 
-function M.ask(question, completed)
+function M.ask(question, completed, cancelled, prefix)
+  local prompt = (prefix or '') .. question.prompt
   local function answer(correct)
     local saved = M.record(question, correct)
     if saved then
       vim.notify((correct and 'Richtig. ' or 'Lösung: ' .. question.answer .. '. ') .. question.explanation)
       if completed then completed(saved) end
+    elseif cancelled then
+      cancelled('save_failed')
     end
   end
   if question.distractors then
     local choices = vim.deepcopy(question.distractors)
     table.insert(choices, math.random(#choices + 1), question.answer)
-    return vim.ui.select(choices, { prompt = question.prompt }, function(choice)
-      if choice then answer(choice == question.answer) end
+    return vim.ui.select(choices, { prompt = prompt }, function(choice)
+      if choice then
+        answer(choice == question.answer)
+      elseif cancelled then
+        cancelled()
+      end
     end)
   end
-  vim.ui.input({ prompt = question.prompt .. ' ' }, function(input)
-    if not input or vim.trim(input) == '' then return end
+  vim.ui.input({ prompt = prompt .. ' ' }, function(input)
+    if not input or vim.trim(input) == '' then
+      if cancelled then cancelled() end
+      return
+    end
     local value = normalized(input)
     local expected = { normalized(question.answer) }
     for _, alias in ipairs(question.aliases or {}) do expected[#expected + 1] = normalized(alias) end

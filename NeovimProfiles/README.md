@@ -104,6 +104,9 @@ part of the shared configuration.
 
 ## First Japanese session
 
+Press **S** on the dashboard for a short review of due cards and earlier
+mistakes, followed by the option to resume the beginner lesson.
+
 Run `nvim-jp` and press Enter on the dashboard to start the offline beginner
 lesson. Run `:JapaneseWorkspace` for a local Markdown folder or `:JPSetup` to
 select an existing Obsidian vault containing `.obsidian`. Both save the setup to
