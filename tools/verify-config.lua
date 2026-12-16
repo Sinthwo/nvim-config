@@ -128,6 +128,12 @@ with_vim(fake, function()
   }
   local writes, menus, choices, events, commands, notices = {}, {}, {}, {}, {}, {}
   local saved = package.loaded.snacks
+  local saved_validation = package.loaded["config.image_validation"]
+  local invalid, stages, fail_selection = {}, {}, false
+  package.loaded["config.image_validation"] = { validate = function(path)
+    if invalid[path] then return nil, "damaged image" end
+    return true
+  end }
   package.loaded.snacks = {} -- Exercise the built-in selector fallback first.
   fake.fn.fnamemodify = function(path) return path:match("([^/]+)$") end
   fake.fs.dirname = real.fs.dirname
@@ -138,6 +144,23 @@ with_vim(fake, function()
     writes[#writes + 1] = path
     return 0
   end
+  fake.uv.fs_mkstemp = function(pattern)
+    local temp = pattern:gsub("XXXXXX$", "fixture")
+    stages[temp] = ""
+    return temp, temp
+  end
+  fake.uv.fs_write = function(fd, bytes) stages[fd] = bytes; return #bytes end
+  fake.uv.fs_fsync = function() return true end
+  fake.uv.fs_close = function() return true end
+  fake.uv.fs_rename = function(temp, path)
+    if fail_selection then return nil, "simulated publish failure", "EIO" end
+    local record = stages[temp]:gsub("\n$", "")
+    state[path] = { record }
+    stages[temp] = nil
+    writes[#writes + 1] = path
+    return true
+  end
+  fake.uv.fs_unlink = function(temp) stages[temp] = nil; return true end
   fake.notify = function(message) notices[#notices + 1] = message end
   fake.uv.fs_scandir = function(dir)
     local entries = dir:match("/nested$") and { { "O'Example.webp", "file" } }
@@ -241,11 +264,39 @@ with_vim(fake, function()
   fake.fn.writefile = function(_, path) writes[#writes + 1] = path; return 0 end
   background.set_mode("manual")
   eq(writes[#writes], home .. "/Pictures/Terminal Backgrounds/background-mode.txt", "Manager honors the shared folder override")
+  fake.env.NVIM_BACKGROUND_DIR = nil
+  package.loaded.snacks = {}
+  fake.ui.select = function(items, _, callback)
+    local wanted = table.remove(choices, 1)
+    for _, item in ipairs(items) do
+      if item.name == wanted then return callback(item) end
+    end
+    callback(nil)
+  end
+  local selected_path = root .. "/selected-background.txt"
+  state[selected_path] = { "a picture.png" }
+  state[root .. "/background-mode.txt"] = { "random" }
+  invalid[nested] = true
+  before = #writes
+  select("Browse wallpapers", "nested", "O'Example.webp")
+  eq(#writes, before, "Broken image selection preserves the wallpaper and mode")
+  check(notices[#notices]:find("damaged image", 1, true), "Broken wallpaper identifies the problem")
+  invalid[image], invalid[root .. "/z.JPG"] = true, true
+  check(not background.random(), "Shuffle declines a folder with only broken images")
+  eq(state[selected_path][1], "a picture.png", "Failed shuffle retains the old selection")
+  invalid[nested] = nil
+  check(background.random(), "Shuffle skips broken images and finds the valid image")
+  eq(state[selected_path][1], "nested/O'Example.webp", "Shuffle publishes only a valid image")
+  invalid[image], fail_selection = nil, true
+  select("Browse wallpapers", "a picture.png")
+  eq(state[selected_path][1], "nested/O'Example.webp", "Failed publication retains the previous selection")
+  eq(next(stages), nil, "Failed publication cleans staging files")
+  package.loaded["config.image_validation"] = saved_validation
   package.loaded.snacks = saved
 end)
 
 -- Load the standalone WezTerm config in a sandbox with virtual files and panes.
-local function wezterm_fixture(environment, selection, existing)
+local function wezterm_fixture(environment, selection, existing, corrupt)
   local events, watched = {}, nil
   local actions = setmetatable({}, { __index = function(_, key)
     return function(arg) return { name = key, arg = arg } end
@@ -267,7 +318,7 @@ local function wezterm_fixture(environment, selection, existing)
   }
   local sandbox = setmetatable({
     require = function(name) assert(name == "wezterm"); return wez end,
-    os = { getenv = function(name) return environment[name] end },
+    os = { getenv = function(name) return environment[name] end, time = os.time },
     io = { open = function(file)
       if file == watched and selection ~= nil then
         return { read = function() return selection end, close = function() end }
@@ -276,11 +327,20 @@ local function wezterm_fixture(environment, selection, existing)
     end },
   }, { __index = _G })
   sandbox.dofile = function(path)
+    if path:match("/image_validation.lua$") then
+      return { validate = function(image)
+        if corrupt and corrupt[image] then return nil, "damaged image" end
+        return true
+      end }
+    end
     check(path:match("/wezterm_dashboard_logo.lua$"), "WezTerm loads only the dashboard helper")
     return setfenv(assert(loadfile("nvim-code/wezterm_dashboard_logo.lua")), sandbox)()
   end
   local config = setfenv(assert(loadfile("WezTerminal-Config/.wezterm.lua")), sandbox)()
-  return { config = config, events = events, watched = watched }
+  return {
+    config = config, events = events, watched = watched,
+    set_selection = function(value) selection = value end,
+  }
 end
 
 local function test_wallpaper(fixture, expected)
@@ -311,6 +371,21 @@ local environment = { LOCALAPPDATA = home .. "/AppData/Local", ProgramFiles = "R
 local relative = wezterm_fixture(environment, "  a picture.png  ", { [default_dir .. "/a picture.png"] = true })
 eq(relative.watched, default_dir .. "/selected-background.txt", "WezTerm current-profile directory")
 test_wallpaper(relative, default_dir .. "/a picture.png")
+local valid_wallpaper = default_dir .. "/a picture.png"
+local invalid_wallpaper = default_dir .. "/broken.png"
+local rejected = wezterm_fixture(environment, "a picture.png", {
+  [profile.config .. "/lua/config/image_validation.lua"] = true,
+  [valid_wallpaper] = true,
+  [invalid_wallpaper] = true,
+}, { [invalid_wallpaper] = true })
+local wallpaper_window, wallpaper_pane = test_wallpaper(rejected, valid_wallpaper)
+rejected.set_selection("broken.png")
+wallpaper_pane.get_user_vars = function() return { NVIM_ACTIVE = "1" } end
+rejected.events["update-right-status"](wallpaper_window, wallpaper_pane)
+eq(wallpaper_window:get_config_overrides().window_background_image, valid_wallpaper, "WezTerm retains the last valid wallpaper")
+rejected.set_selection("")
+rejected.events["update-right-status"](wallpaper_window, wallpaper_pane)
+eq(wallpaper_window:get_config_overrides().window_background_image, nil, "An empty record clears the wallpaper")
 test_wallpaper(wezterm_fixture(environment, "nested/O'Example.webp", {
   [default_dir .. "/nested/O'Example.webp"] = true,
 }), default_dir .. "/nested/O'Example.webp")
@@ -845,12 +920,21 @@ with_vim(fake, function()
   local serial, pane = 0, 100
   local source = home .. "/Pictures/100% O'Example & !wow!.PNG"
   local pdf = home .. "/Documents/a b.pdf"
+  local saved_validation = package.loaded["config.image_validation"]
+  local bad_source, bad_render, message
+  package.loaded["config.image_validation"] = { validate = function(path)
+    if (bad_source and path == source) or (bad_render and path:find("/Temp/", 1, true)) then
+      return nil, "damaged image"
+    end
+    return true
+  end }
+  fake.notify = function(value) message = value end
   files[source], files[pdf] = true, true
   fake.env.WEZTERM_PANE, fake.env.ComSpec = "5", "R:/Windows/System32/cmd.exe"
   fake.fn.exepath = function(name) return ({ wezterm = "T:/Tools With Spaces/wezterm.exe", magick = "T:/Tools/magick.exe" })[name] or "" end
   fake.fn.filereadable = function(path) return files[normalize(path)] and 1 or 0 end
   fake.fn.tempname = function() serial = serial + 1; return home .. "/Temp/preview" .. serial end
-  fake.fn.writefile = function(lines, path) files[path] = real.deepcopy(lines) end
+  fake.fn.writefile = function(lines, path) files[path] = real.deepcopy(lines); return 0 end
   fake.fn.delete = function(path) deleted[path] = true; files[path] = nil; return 0 end
   fake.fn.fnamemodify = function(path, modifier)
     if modifier == ":t" then return fake.fs.basename(path) end
@@ -878,7 +962,8 @@ with_vim(fake, function()
   eq(first_spawn[#first_spawn - 1], "call", "CMD preserves a batch path containing spaces")
   local script = files[first_spawn[#first_spawn]]
   eq(script[2], "setlocal DisableDelayedExpansion", "Batch file disables delayed expansion")
-  check(script[4]:find("100%% O'Example & !wow!.PNG", 1, true), "Percent signs escaped in batch path")
+  eq(script[4], "chcp 65001 >nul", "Image preview reads UTF-8 filenames")
+  check(script[5]:find("100%% O'Example & !wow!.PNG", 1, true), "Percent signs escaped in batch path")
   eq(script[3], "title Image Preview", "Filename cannot become a title shell command")
   check(real.tbl_contains(calls[2], "Image: 100% O'Example & !wow!.PNG"), "Tab title retains ordinary filename")
   local matched_uppercase = false
@@ -898,14 +983,50 @@ with_vim(fake, function()
     if argv[1]:find("magick", 1, true) then eq(argv[2], pdf .. "[0]", "PDF converts first page"); converted = true end
   end
   check(converted, "PDF requests converter")
+  local previous_calls = #calls
+  bad_source = true
+  preview.open(source)
+  eq(#calls, previous_calls, "Broken source is rejected before launching another preview")
+  check(message:find("damaged image", 1, true), "Broken preview reports the scanner diagnostic")
+  bad_render = true
+  preview.open(pdf)
+  eq(#calls, previous_calls + 1, "Invalid converter output never reaches WezTerm")
+  check(deleted[calls[#calls][3]], "Invalid converter output is removed")
   events.VimLeavePre.callback()
   check(deleted[first_spawn[#first_spawn]], "Exit removes first preview script")
   for path in pairs(files) do check(not path:find("/Temp/", 1, true), "Exit cleans preview temporaries") end
   local count_before = #calls
   fake.env.WEZTERM_PANE = nil
+  bad_source = false
   preview.open(source)
   eq(#calls, count_before, "Outside WezTerm no preview process is spawned")
+  package.loaded["config.image_validation"] = saved_validation
 end)
+
+-- Exercise the same scanner with actual image bytes.
+do
+  local validation = dofile("nvim-code/lua/config/image_validation.lua")
+  local logo = "nvim-code/dashboard-logo.png"
+  check(validation.validate(logo), "Raster validation accepts the checked-in PNG")
+  local file = assert(io.open(logo, "rb"))
+  local png = file:read("*a")
+  file:close()
+  local fixtures = {
+    { suffix = ".jpg", bytes = png, message = "Raster validation rejects a mislabeled PNG" },
+    { suffix = ".png", bytes = png:sub(1, -8), message = "Raster validation rejects a truncated PNG" },
+    { suffix = ".png", bytes = png:sub(1, -2) .. string.char((png:byte(-1) + 1) % 256),
+      message = "Raster validation rejects a damaged PNG checksum" },
+  }
+  for _, fixture in ipairs(fixtures) do
+    local path = real.fn.tempname() .. fixture.suffix
+    local output = assert(io.open(path, "wb"))
+    output:write(fixture.bytes)
+    output:close()
+    local valid = validation.validate(path)
+    real.fn.delete(path)
+    check(not valid, fixture.message)
+  end
+end
 
 for _, file in ipairs({ "MANUAL.md", "MANUAL.de.md", "MANUAL.fr.md", "MANUAL.ja.md" }) do
   local manual = table.concat(real.fn.readfile(file), "\n")

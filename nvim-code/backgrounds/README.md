@@ -78,7 +78,12 @@ at `$HOME\.wezterm.lua`. WezTerm reads your selection and displays a darkened
 wallpaper while Neovim is active. The terminal window stays opaque, and the
 image is dimmed to keep text readable.
 
-An empty selection or a missing image restores the normal terminal appearance.
+The picker checks an image before saving it, and shuffle skips damaged or
+mislabeled files. WezTerm keeps the last usable wallpaper if a selected image
+is unavailable. An empty selection restores the normal terminal appearance.
+
+From the repository, run `python tools/verify-wallpapers.py` to check the
+bundled assets, or add a folder path to check your own wallpaper collection.
 
 See the [Windows manual](../../MANUAL.md#wezterm-and-wallpapers) and the
 [current image sources](CREDITS.md).

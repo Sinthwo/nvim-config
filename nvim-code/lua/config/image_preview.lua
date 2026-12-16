@@ -11,6 +11,10 @@ local direct_extensions = {
   gif = true,
 }
 
+local function needs_validation(ext)
+  return direct_extensions[ext] or ext == "webp" or ext == "bmp"
+end
+
 local supported_extensions = {
   png = true,
   jpg = true,
@@ -56,6 +60,27 @@ local function delete_file(path)
   if path and path ~= "" and vim.fn.filereadable(path) == 1 then
     pcall(vim.fn.delete, path)
   end
+end
+
+local function notify_error(message)
+  vim.notify(message, vim.log.levels.ERROR, { title = "Image Preview" })
+end
+
+local function validate(path)
+  return require("config.image_validation").validate(path)
+end
+
+local function start_process(argv, callback)
+  local ok, err = pcall(vim.system, argv, { text = true }, function(result)
+    vim.schedule(function() callback(result) end)
+  end)
+  if not ok then callback(nil, tostring(err)) end
+end
+
+local function process_error(result, launch_error)
+  local detail = trim(launch_error or (result and result.stderr))
+  if detail ~= "" then return detail end
+  return result and ("Process exited with code " .. tostring(result.code) .. ".") or "Could not start the process."
 end
 
 local function cleanup_preview_files(preview)
@@ -144,7 +169,9 @@ local function write_preview_script(wezterm, path)
     "@echo off",
     "setlocal DisableDelayedExpansion",
     "title Image Preview",
+    "chcp 65001 >nul",
     cmd_quote(wezterm) .. " imgcat " .. cmd_quote(path),
+    "if errorlevel 1 echo WezTerm could not display this image. Check the file or try a new PNG export.",
     "echo.",
     "echo Image Preview",
     "echo Close this preview using the WezTerm tab close button or Ctrl+Shift+W.",
@@ -153,8 +180,8 @@ local function write_preview_script(wezterm, path)
     "ping -t 127.0.0.1 >nul",
   }
 
-  local ok = pcall(vim.fn.writefile, lines, script_path)
-  if not ok or vim.fn.filereadable(script_path) ~= 1 then
+  local ok, result = pcall(vim.fn.writefile, lines, script_path)
+  if not ok or result ~= 0 or vim.fn.filereadable(script_path) ~= 1 then
     pcall(vim.fn.delete, script_path)
     return nil
   end
@@ -162,30 +189,22 @@ local function write_preview_script(wezterm, path)
   return script_path
 end
 
-local function spawn_wezterm_preview(path, original_path, temp_file)
+local function preview_terminal()
   local wezterm = executable("wezterm")
   local current_pane = vim.env.WEZTERM_PANE
 
   if not wezterm then
-    vim.notify(
-      "wezterm.exe was not found in PATH.",
-      vim.log.levels.ERROR,
-      { title = "Image Preview" }
-    )
-    delete_file(temp_file)
-    return
+    return nil, "wezterm.exe was not found in PATH."
   end
 
   if not current_pane or current_pane == "" then
-    vim.notify(
-      "Run Neovim inside WezTerm to open image and PDF previews.",
-      vim.log.levels.ERROR,
-      { title = "Image Preview" }
-    )
-    delete_file(temp_file)
-    return
+    return nil, "Run Neovim inside WezTerm to open image and PDF previews."
   end
 
+  return wezterm, current_pane
+end
+
+local function spawn_wezterm_preview(wezterm, current_pane, path, source_path, temp_file)
   -- Use the Windows command interpreter specified by COMSPEC.
   local cmd = vim.env.ComSpec
   if not cmd or cmd == "" then
@@ -195,23 +214,19 @@ local function spawn_wezterm_preview(path, original_path, temp_file)
     cmd = "cmd.exe"
   end
 
-  local source_path = original_path or path
   local display_name = vim.fn.fnamemodify(source_path, ":t")
   local cwd = vim.fn.fnamemodify(source_path, ":h")
 
-  local script_path = write_preview_script(wezterm, path)
-  if not script_path then
+  local wrote_script, script_path = pcall(write_preview_script, wezterm, path)
+  if not wrote_script or not script_path then
     delete_file(temp_file)
-    vim.notify(
-      "Could not create the temporary image preview script.",
-      vim.log.levels.ERROR,
-      { title = "Image Preview" }
-    )
+    local detail = wrote_script and "" or (" " .. tostring(script_path))
+    notify_error("Could not create the temporary preview script for " .. display_name .. "." .. detail)
     return
   end
 
   -- Open each preview in a separate WezTerm tab.
-  vim.system({
+  start_process({
     wezterm,
     "cli",
     "spawn",
@@ -227,69 +242,60 @@ local function spawn_wezterm_preview(path, original_path, temp_file)
     -- CALL preserves the quoted batch path when the temp directory has spaces.
     "call",
     script_path,
-  }, { text = true }, function(result)
-    vim.schedule(function()
-      if not result or result.code ~= 0 then
-        delete_file(script_path)
-        delete_file(temp_file)
-        vim.notify(
-          "Could not open the WezTerm image tab for "
-            .. display_name
-            .. ":\n"
-            .. trim(result and result.stderr or "Unknown error"),
-          vim.log.levels.ERROR,
-          { title = "Image Preview" }
-        )
-        return
-      end
+  }, function(result, launch_error)
+    if not result or result.code ~= 0 then
+      delete_file(script_path)
+      delete_file(temp_file)
+      notify_error("Could not open the WezTerm image tab for " .. display_name .. ". " .. process_error(result, launch_error))
+      return
+    end
 
-      -- Keep the pane identifier returned by WezTerm as a string.
-      local output = trim(result.stdout)
-      local pane_id = output:match("(%d+)")
+    -- Keep the pane identifier returned by WezTerm as a string.
+    local output = trim(result.stdout)
+    local pane_id = output:match("^(%d+)$")
 
-      if not pane_id then
-        delete_file(script_path)
-        delete_file(temp_file)
-        vim.notify(
-          "The preview opened, but WezTerm did not return a pane identifier.\nOutput: " .. output,
-          vim.log.levels.WARN,
-          { title = "Image Preview" }
-        )
-        return
-      end
+    if not pane_id then
+      delete_file(script_path)
+      delete_file(temp_file)
+      vim.notify(
+        "WezTerm did not return a pane identifier for " .. display_name .. ". Close the preview in WezTerm if it opened.",
+        vim.log.levels.WARN,
+        { title = "Image Preview" }
+      )
+      return
+    end
 
-      previews[pane_id] = {
-        pane_id = pane_id,
-        source = source_path,
-        rendered = path,
-        script = script_path,
-        temp_file = temp_file,
-      }
-      table.insert(preview_order, pane_id)
+    previews[pane_id] = {
+      pane_id = pane_id,
+      source = source_path,
+      rendered = path,
+      script = script_path,
+      temp_file = temp_file,
+    }
+    table.insert(preview_order, pane_id)
 
-      -- Name the preview tab after its source file.
-      vim.system({
-        wezterm,
-        "cli",
-        "set-tab-title",
-        "--pane-id",
-        pane_id,
-        "Image: " .. display_name,
-      }, { text = true })
+    -- Name the preview tab after its source file.
+    pcall(vim.system, {
+      wezterm,
+      "cli",
+      "set-tab-title",
+      "--pane-id",
+      pane_id,
+      "Image: " .. display_name,
+    }, { text = true })
 
-      -- Bring the newly created image tab to the front.
-      vim.system({
-        wezterm,
-        "cli",
-        "activate-pane",
-        "--pane-id",
-        pane_id,
-      }, { text = true })
-    end)
+    -- Bring the newly created image tab to the front.
+    pcall(vim.system, {
+      wezterm,
+      "cli",
+      "activate-pane",
+      "--pane-id",
+      pane_id,
+    }, { text = true })
   end)
 end
 
-local function convert_then_preview(path)
+local function convert_then_preview(wezterm, current_pane, path)
   local magick = executable("magick")
 
   if not magick then
@@ -305,31 +311,33 @@ local function convert_then_preview(path)
   local ext = extension(path)
   local input = path
 
-  if ext == "pdf" then
-    -- Preview the first page of a PDF.
+  if ext == "pdf" or ext == "tif" or ext == "tiff" or ext == "webp" or ext == "avif" then
+    -- Keep generated previews to a single PNG for multipage or animated input.
     input = path .. "[0]"
   end
 
   vim.notify("Preparing preview...", vim.log.levels.INFO, { title = "Image Preview" })
 
-  vim.system({
+  start_process({
     magick,
     input,
     target,
-  }, { text = true }, function(result)
-    vim.schedule(function()
-      if not result or result.code ~= 0 or vim.fn.filereadable(target) ~= 1 then
-        pcall(vim.fn.delete, target)
-        vim.notify(
-          "Image conversion failed:\n" .. trim(result and result.stderr or "Unknown error"),
-          vim.log.levels.ERROR,
-          { title = "Image Preview" }
-        )
-        return
-      end
+  }, function(result, launch_error)
+    local display_name = vim.fn.fnamemodify(path, ":t")
+    if not result or result.code ~= 0 then
+      delete_file(target)
+      notify_error("Could not convert " .. display_name .. " for preview. " .. process_error(result, launch_error))
+      return
+    end
 
-      spawn_wezterm_preview(target, path, target)
-    end)
+    local valid, reason = validate(target)
+    if not valid then
+      delete_file(target)
+      notify_error("Could not convert " .. display_name .. " for preview. The output PNG is invalid. " .. tostring(reason))
+      return
+    end
+
+    spawn_wezterm_preview(wezterm, current_pane, target, path, target)
   end)
 end
 
@@ -347,11 +355,25 @@ function M.open(path)
     return
   end
 
+  if needs_validation(ext) then
+    local valid, reason = validate(path)
+    if not valid then
+      notify_error(
+        "Could not preview " .. vim.fn.fnamemodify(path, ":t") .. ". " .. tostring(reason)
+          .. " Check the file or export it again in the intended format."
+      )
+      return
+    end
+  end
+
+  local wezterm, pane_or_error = preview_terminal()
+  if not wezterm then return notify_error(pane_or_error) end
+
   -- Existing previews stay open when another file is opened.
   if direct_extensions[ext] then
-    spawn_wezterm_preview(path, path, nil)
+    spawn_wezterm_preview(wezterm, pane_or_error, path, path)
   else
-    convert_then_preview(path)
+    convert_then_preview(wezterm, pane_or_error, path)
   end
 end
 
@@ -415,7 +437,7 @@ function M.setup()
       vim.schedule(function()
         M.open(path)
 
-        if vim.api.nvim_win_is_valid(win) then
+        if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == args.buf then
           if
             previous_buf > 0
             and previous_buf ~= args.buf

@@ -53,6 +53,18 @@ local function file_exists(path)
   return false
 end
 
+local validate_wallpaper
+local validation_helper = join_path(nvim_config_dir, "lua", "config", "image_validation.lua")
+if file_exists(validation_helper) then
+  wezterm.add_to_config_reload_watch_list(validation_helper)
+  local ok, module = pcall(dofile, validation_helper)
+  if ok and type(module) == "table" and type(module.validate) == "function" then
+    validate_wallpaper = module.validate
+  else
+    wezterm.log_warn("Could not load the Neovim wallpaper validator.")
+  end
+end
+
 -- Load the dashboard logo helper from the current user's Neovim directory.
 local dashboard_logo
 local dashboard_helper = join_path(nvim_config_dir, "wezterm_dashboard_logo.lua")
@@ -81,7 +93,21 @@ local function trim(value)
     :gsub("%s+$", "")
 end
 
-local function read_selected_background()
+local last_background
+local rejected_background
+local retry_validation_at = 0
+
+local function previous_background(current, rejected)
+  if last_background ~= rejected and file_exists(last_background) then return last_background end
+  -- Config reloads can retain window overrides while rebuilding this Lua state.
+  if current ~= rejected and file_exists(current)
+    and (not validate_wallpaper or validate_wallpaper(current)) then
+    last_background = current
+    return current
+  end
+end
+
+local function read_selected_background(current)
   local file =
     io.open(
       selected_file,
@@ -89,17 +115,16 @@ local function read_selected_background()
     )
 
   if not file then
-    return nil
+    return previous_background(current)
   end
 
-  local path =
-    trim(
-      file:read("*l")
-    )
-
+  local line, read_error = file:read("*l")
   file:close()
+  if read_error then return previous_background(current) end
+  local path = trim(line)
 
   if not path or path == "" then
+    last_background, rejected_background = nil, nil
     return nil
   end
 
@@ -108,11 +133,25 @@ local function read_selected_background()
     path = join_path(backgrounds_dir, path)
   end
 
-  if file_exists(path) then
-    return path
+  if not file_exists(path) then return previous_background(current, path) end
+  if path == last_background then return path end
+  if validate_wallpaper then
+    local now = os.time()
+    if path == rejected_background and now < retry_validation_at then
+      return previous_background(current, path)
+    end
+    local valid, err = validate_wallpaper(path)
+    if not valid then
+      if path ~= rejected_background then
+        wezterm.log_warn("Could not use wallpaper " .. path .. ". " .. tostring(err))
+      end
+      rejected_background, retry_validation_at = path, now + 5
+      return previous_background(current, path)
+    end
   end
 
-  return nil
+  last_background, rejected_background = path, nil
+  return path
 end
 
 -- =========================================================
@@ -272,7 +311,7 @@ local function update_nvim_background(
     window:get_config_overrides()
     or {}
 
-  local background = nvim_active and read_selected_background() or nil
+  local background = nvim_active and read_selected_background(overrides.window_background_image) or nil
   local dashboard_active = dashboard_logo and dashboard_logo.visible(pane)
   local opacity = dashboard_active and 0.0 or (background and 0.72 or 1.0)
 

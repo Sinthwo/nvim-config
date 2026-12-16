@@ -64,6 +64,11 @@ New-Item -ItemType Directory -Path $backgroundDir -Force -ErrorAction Stop | Out
 
 付属の [`WezTerminal-Config/.wezterm.lua`](../../WezTerminal-Config/.wezterm.lua) を `$HOME\.wezterm.lua` に配置してください。WezTerm は選択を読み込み、Neovim の使用中に暗くした壁紙を表示します。ターミナルウィンドウは不透明で、文字を読みやすくするため画像を暗くします。
 
-選択が空、または画像がない場合は、通常のターミナル表示に戻ります。
+画像を保存する前に形式と破損の有無を確認します。シャッフルでは破損した画像や拡張子が
+形式と一致しない画像を飛ばします。選択した画像が利用できない場合、WezTerm は直前まで
+使えていた壁紙を保持します。選択を空にすると通常のターミナル表示に戻ります。
+
+リポジトリで `python tools/verify-wallpapers.py` を実行すると同梱の画像を確認できます。
+フォルダーのパスを指定すると、自分の壁紙も確認できます。
 
 [Windows マニュアル](../../MANUAL.ja.md#wezterm-と壁紙)と[現在の画像の出典](CREDITS.ja.md)をご覧ください。

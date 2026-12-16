@@ -16,6 +16,7 @@ local uv = vim.uv or vim.loop
 -- ============================================
 
 local paths = require("config.background_paths")
+local validation = require("config.image_validation")
 local normalize = paths.normalize
 local background_dir = paths.root
 local relative_name = paths.relative_name
@@ -147,17 +148,43 @@ local function current_background()
   return resolve_record(lines[1])
 end
 
-local function save_selection(item, quiet)
-  if not item then
-    return false
+local function publish_selection(record)
+  if record:find("[\r\n]") then
+    return nil, "Wallpaper filenames must fit on one line."
   end
 
-  local success = write_lines(
-    selected_file(),
-    { relative_name(item.full) }
-  )
+  local target = selected_file()
+  local fd, staging = uv.fs_mkstemp(target .. ".tmp-XXXXXX")
+  if not fd then return nil, staging end
 
+  local bytes = record .. "\n"
+  local written, write_error = uv.fs_write(fd, bytes, 0)
+  local synced, sync_error
+  if written == #bytes then synced, sync_error = uv.fs_fsync(fd) end
+  local closed, close_error = uv.fs_close(fd)
+  local published, rename_error
+  if synced and closed then
+    local code
+    published, rename_error, code = uv.fs_rename(staging, target)
+    if vim.fn.has("win32") == 1 then
+      -- WezTerm can briefly have the old record open during its status update.
+      for _, delay in ipairs({ 10, 20, 40, 80 }) do
+        if published or (code ~= "EPERM" and code ~= "EACCES" and code ~= "EBUSY") then break end
+        uv.sleep(delay)
+        published, rename_error, code = uv.fs_rename(staging, target)
+      end
+    end
+  end
+  if published then return true end
+
+  uv.fs_unlink(staging)
+  return nil, rename_error or write_error or sync_error or close_error or "Incomplete wallpaper selection write."
+end
+
+local function save_selection(item, quiet)
+  local success, err = publish_selection(relative_name(item.full))
   if not success then
+    notify("Could not save the wallpaper selection. " .. tostring(err), vim.log.levels.ERROR)
     return false
   end
 
@@ -171,6 +198,14 @@ local function save_selection(item, quiet)
 end
 
 local function choose_manual(item)
+  local valid, err = validation.validate(item.full)
+  if not valid then
+    notify(
+      "Could not select " .. item.display .. ". " .. tostring(err) .. " Choose another image or re-export this file.",
+      vim.log.levels.WARN
+    )
+    return
+  end
   if save_selection(item) then
     save_mode("manual")
   end
@@ -314,7 +349,7 @@ end
 
 local random_seeded = false
 
-local function pick_random(items, quiet)
+local function find_random(items, quiet)
   if #items == 0 then
     if not quiet then
       notify(
@@ -323,7 +358,7 @@ local function pick_random(items, quiet)
       )
     end
 
-    return false
+    return nil
   end
 
   if not random_seeded then
@@ -335,26 +370,32 @@ local function pick_random(items, quiet)
   end
 
   local current = current_background()
-  local choices = {}
+  local choices, fallback = {}, nil
 
-  -- Avoid repeating the current wallpaper.
-  if #items > 1 then
-    for _, item in ipairs(items) do
-      if item.full ~= current then
-        table.insert(choices, item)
-      end
+  -- Try candidates in random order, checking each only as needed.
+  for _, item in ipairs(items) do
+    if item.full == current then
+      fallback = item
+    else
+      choices[#choices + 1] = item
     end
   end
-
-  if #choices == 0 then
-    choices = items
+  while #choices > 0 do
+    local index = math.random(#choices)
+    local item = choices[index]
+    choices[index] = choices[#choices]
+    choices[#choices] = nil
+    if validation.validate(item.full) then return item end
   end
+  if fallback and validation.validate(fallback.full) then return fallback end
+  if not quiet then
+    notify("No valid wallpapers were found. Check that your images open and match their extensions.", vim.log.levels.WARN)
+  end
+end
 
-  local selected = choices[
-    math.random(#choices)
-  ]
-
-  return save_selection(selected, quiet)
+local function pick_random(items, quiet)
+  local selected = find_random(items, quiet)
+  return selected ~= nil and save_selection(selected, quiet)
 end
 
 function M.random(quiet)
@@ -384,32 +425,19 @@ function M.set_mode(mode)
     return
   end
 
-  if mode == "random_favorite"
-    and #load_favorites() == 0 then
-
-    notify(
-      "Add favorites before enabling this mode.",
-      vim.log.levels.WARN
-    )
-
+  if mode == "manual" then
+    if save_mode(mode) then notify("Manual mode enabled.") end
     return
   end
 
-  if not save_mode(mode) then
+  local items = mode == "random_favorite" and load_favorites() or collect_images(background_dir())
+  if mode == "random_favorite" and #items == 0 then
+    notify("Add favorites before enabling this mode.", vim.log.levels.WARN)
     return
   end
 
-  if mode == "random" then
-    M.random()
-
-  elseif mode == "random_favorite" then
-    M.random_favorite()
-
-  else
-    notify(
-      "Manual mode enabled."
-    )
-  end
+  local selected = find_random(items)
+  if selected and save_mode(mode) then save_selection(selected) end
 end
 
 -- ============================================

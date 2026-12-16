@@ -69,6 +69,12 @@ New-Item -ItemType Directory -Path $backgroundDir -Force -ErrorAction Stop | Out
 
 Installez le fichier fourni [`WezTerminal-Config/.wezterm.lua`](../../WezTerminal-Config/.wezterm.lua) à `$HOME\.wezterm.lua`. WezTerm lit votre sélection et affiche un fond d’écran assombri pendant que Neovim est actif. La fenêtre du terminal reste opaque et l’image est assombrie pour garder le texte lisible.
 
-Une sélection vide ou une image absente rétablit l’apparence normale du terminal.
+Le sélecteur vérifie l’image avant de l’enregistrer. Le mode aléatoire ignore
+les fichiers endommagés ou dont l’extension ne correspond pas au format.
+WezTerm conserve le dernier fond d’écran utilisable si l’image choisie est
+indisponible. Une sélection vide rétablit l’apparence normale du terminal.
+
+Depuis le dépôt, lancez `python tools/verify-wallpapers.py` pour vérifier les
+images fournies. Ajoutez le chemin d’un dossier pour vérifier vos propres images.
 
 Consultez le [manuel Windows](../../MANUAL.fr.md#wezterm-et-fonds-décran) et les [sources des images actuelles](CREDITS.fr.md).

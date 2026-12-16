@@ -1,5 +1,6 @@
-"""Check the bundled wallpaper and dashboard image files."""
+"""Check bundled images or the contents of a custom wallpaper folder."""
 
+import argparse
 from pathlib import Path
 import struct
 import zlib
@@ -41,32 +42,68 @@ def verify_jpeg(data):
         raise ValueError("missing JPEG end marker")
 
 
+def verify_gif(data):
+    if len(data) < 14 or data[:6] not in (b"GIF87a", b"GIF89a"):
+        raise ValueError("expected a GIF header")
+    if 0 in struct.unpack_from("<HH", data, 6) or data[-1:] != b";":
+        raise ValueError("invalid GIF dimensions or trailer")
+
+
+def verify_bmp(data):
+    if len(data) < 26 or not data.startswith(b"BM"):
+        raise ValueError("expected a BMP header")
+    size, offset = struct.unpack_from("<IxxxxI", data, 2)
+    if size != len(data) or not 26 <= offset < size:
+        raise ValueError("invalid BMP file size or pixel offset")
+
+
+def verify_webp(data):
+    if len(data) < 20 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        raise ValueError("expected a WebP container")
+    if struct.unpack_from("<I", data, 4)[0] + 8 != len(data):
+        raise ValueError("invalid WebP container size")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", nargs="?", type=Path, help="custom wallpaper folder")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     coding = root / "nvim-code"
-    checks = {".png": verify_png, ".jpg": verify_jpeg, ".jpeg": verify_jpeg}
+    folder = args.folder.resolve() if args.folder else coding / "backgrounds"
+    checks = {
+        ".png": verify_png,
+        ".jpg": verify_jpeg,
+        ".jpeg": verify_jpeg,
+        ".gif": verify_gif,
+        ".bmp": verify_bmp,
+        ".webp": verify_webp,
+    }
     wallpapers = [
-        path for path in (coding / "backgrounds").rglob("*")
+        path for path in folder.rglob("*")
         if path.is_file() and path.suffix.lower() in checks
     ]
     if not wallpapers:
-        print("FAIL: No bundled wallpapers found")
+        print(f"FAIL: No supported wallpapers found in {folder}")
         return 1
 
-    paths = sorted(wallpapers) + [coding / "dashboard-logo.png"]
+    paths = sorted(wallpapers)
+    if args.folder is None:
+        paths.append(coding / "dashboard-logo.png")
     errors = []
     for path in paths:
         try:
             checks[path.suffix.lower()](path.read_bytes())
         except (OSError, ValueError) as error:
-            errors.append(f"{path.relative_to(root)}: {error}")
+            label = path.relative_to(folder if args.folder else root)
+            errors.append(f"{label}: {error}")
 
     if errors:
         print("\n".join(errors))
-        print(f"FAIL: {len(errors)} of {len(paths)} bundled PNG and JPEG files")
+        print(f"FAIL: {len(errors)} of {len(paths)} image files")
         return 1
 
-    print(f"PASS: {len(paths)} bundled PNG and JPEG files")
+    print(f"PASS: {len(paths)} image files")
     return 0
 
 
