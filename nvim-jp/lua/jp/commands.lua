@@ -155,6 +155,10 @@ function M.setup()
   cmd('JapaneseMistakes',function() require('jp.daily').review(true) end)
   cmd('JapaneseCardsImport',function(o) require('jp.flashcards').import_tsv(o.args) end,{nargs='?',complete='file'})
   cmd('JapaneseCardsExport',function(o) require('jp.flashcards').export_tsv(o.args) end,{nargs='?',complete='file'})
+  cmd('JapaneseStudyBackup', function(o) require('jp.study_backup_ui').export(o.args) end,
+    { nargs = '?', complete = 'file', desc = 'Export Japanese study progress and flashcards' })
+  cmd('JapaneseStudyRestore', function(o) require('jp.study_backup_ui').restore(o.args) end,
+    { nargs = '?', complete = 'file', desc = 'Preview and restore a Japanese study backup' })
   cmd('JapaneseListening',call('listening','menu'))
   cmd('JapaneseConversation',call('conversation','start'))
   cmd('JapaneseSpeak',function(o) require('jp.listening').speak(text_arg(o)) end,{nargs='*',range=true})

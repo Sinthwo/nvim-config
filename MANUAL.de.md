@@ -489,6 +489,9 @@ Drücke **S** im Japanisch-Dashboard oder verwende `:JapaneseStudyQueue` für
 eine kurze Wiederholung fälliger Karten und früherer Fehler. Danach kannst du
 deine Lektion fortsetzen.
 
+Mit `:JapaneseStudyBackup` exportierst du Lernfortschritt und Karteikarten.
+Mit `:JapaneseStudyRestore` prüfst du eine Sicherung vor der Wiederherstellung.
+
 ## WezTerm und Hintergrundbilder
 
 Die Quellen der enthaltenen Hintergrundbilder stehen in den [Bildnachweisen](nvim-code/backgrounds/CREDITS.de.md).
@@ -604,6 +607,7 @@ nvim --headless -u NONE -i NONE -n -l tools/verify-ai-controls.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-queue.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-backup.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-setup.ps1

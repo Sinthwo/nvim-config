@@ -247,6 +247,8 @@ requirements and troubleshooting.
 | `:JapaneseFlashcards` / `:JapaneseReview Kanji` | Add cards or review cards due. Omit the category to review all cards |
 | `:JapaneseDifficultCards` | Browse cards rated Again and review them when due |
 | `:JapaneseProgress` | See recorded time, answers and card reviews for today, seven days and 30 days |
+| `:JapaneseStudyBackup` | Export lessons, practice records, and flashcards to a JSON file |
+| `:JapaneseStudyRestore` | Preview a JSON backup and confirm replacing the profile's study records |
 | `:JapaneseWorkspace` | Choose a local Markdown folder |
 | `:JapaneseDictionary 食べる` | Search local terms and add a result to vocabulary or flashcards |
 | `:JapaneseLookup` | Look up the base form of the word at the cursor |
@@ -453,18 +455,31 @@ and vocabulary notes remain in your Markdown workspace. Existing quiz counters
 are read from the original `stdpath('data') .. '/jp-study-log.json'` and shown
 alongside the new statistics.
 
-With the profile closed, copy `study.json`, `jp-study-log.json`,
-`jp-settings.json`, and your Markdown workspace for a backup. If health reports
-invalid study JSON, copy the damaged file aside and copy the adjacent
-`study.json.bak` to `study.json`. A surviving `study.json.lock` is an empty
-directory. Remove it only after every Neovim instance using that study store
-has closed. Rolling back the config can leave both study files on disk for a
-future upgrade.
+Run `:JapaneseStudyBackup` and choose a new JSON file. The export includes your
+lesson checkpoint, graded practice, listening and conversation progress,
+flashcards, and review history. Keep a separate copy of `jp-study-log.json`,
+`jp-settings.json`, and your Markdown workspace for a full profile migration.
+
+Run `:JapaneseStudyRestore` and select the exported JSON file. You can also
+pass the file path directly to either command. The restore preview shows the
+incoming lesson checkpoint and how cards, practice records, and history will
+change. Choose **Restore study data** to apply it or **Cancel** to exit.
+Restore can populate a fresh Japanese profile. If the destination changes
+while the preview is open, reopen the preview to see the latest records.
+
+When replacing existing study data, restore prints the location of the
+recovery copy. If the current study file is damaged, restore saves its
+original bytes in a separate recovery file. For manual recovery with the
+profile closed, copy the damaged file aside before copying the adjacent
+`study.json.bak` to `study.json`. Remove a surviving `study.json.lock` directory
+only after every Neovim instance using that study store has closed.
 
 ### Verification
 
 From the repository root, run
 `nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua`.
+Run `nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-backup.lua`
+to check the backup and restore commands with disposable profiles.
 The verifier uses a private fixture and rejects external process calls during
 the core workflow. Set `JP_VERIFY_CORPUS=1` to also test SQLite import, lookup,
 and recovery against a local synthetic XML fixture. That test uses Python.

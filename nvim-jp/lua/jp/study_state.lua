@@ -9,16 +9,12 @@ local function fresh()
   return { schema = 1, lesson = { step = 1, completed = false }, cards = {}, reviews = {} }
 end
 
-local function read(path)
-  local exists, err, code = uv.fs_stat(path)
-  if not exists then
-    if code == 'ENOENT' then return fresh() end
-    return nil, err
-  end
-  local ok, raw = pcall(vim.fn.readfile, path, 'b')
-  if not ok then return nil, raw end
-  local decoded, data = pcall(vim.json.decode, table.concat(raw, '\n'))
-  if not decoded or type(data) ~= 'table' then return nil, 'Invalid study JSON' end
+local function nonnegative(value)
+  return type(value) == 'number' and value >= 0 and value < math.huge
+end
+
+function M.validate(data)
+  if type(data) ~= 'table' then return nil, 'Invalid study JSON' end
   if data.schema ~= 1 then return nil, 'Unsupported study schema: ' .. tostring(data.schema) end
   if type(data.lesson) ~= 'table' or type(data.lesson.step) ~= 'number' or data.lesson.step < 1
     or data.lesson.step % 1 ~= 0 or type(data.lesson.completed) ~= 'boolean'
@@ -28,20 +24,36 @@ local function read(path)
   local function optional_numbers(record, fields)
     for _, field in ipairs(fields) do
       local value = record[field]
-      if value ~= nil and (type(value) ~= 'number' or value ~= value or value < 0 or value == math.huge) then
+      if value ~= nil and not nonnegative(value) then
         return false
       end
     end
     return true
   end
-  if not optional_numbers(data.lesson, { 'seconds', 'attempts', 'correct' })
+  if not optional_numbers(data.lesson, { 'seconds', 'attempts', 'correct', 'revision' })
     or (data.lesson.last_activity ~= nil and type(data.lesson.last_activity) ~= 'string') then
     return nil, 'Invalid lesson statistics'
+  end
+  local drill = data.lesson.drill_state
+  if drill ~= nil and (type(drill) ~= 'table' or not optional_numbers(drill, { 'index', 'score' })
+    or (drill.index ~= nil and drill.index % 1 ~= 0)) then
+    return nil, 'Invalid kana drill checkpoint'
+  end
+  local dialogue = data.lesson.dialogue_state
+  local history = type(dialogue) == 'table' and dialogue.history
+  if history and (type(history) ~= 'table' or (next(history) ~= nil and not vim.islist(history))) then
+    return nil, 'Invalid lesson conversation history'
+  end
+  for _, entry in ipairs(history or {}) do
+    if type(entry) ~= 'table' or type(entry.speaker) ~= 'string' or type(entry.jp) ~= 'string'
+      or type(entry.romaji) ~= 'string' or (entry.de ~= nil and type(entry.de) ~= 'string') then
+      return nil, 'Invalid lesson conversation history'
+    end
   end
   if data.lesson.mistakes ~= nil then
     if type(data.lesson.mistakes) ~= 'table' then return nil, 'Invalid lesson mistakes' end
     for id, count in pairs(data.lesson.mistakes) do
-      if type(id) ~= 'string' or type(count) ~= 'number' or count ~= count or count < 0 or count == math.huge then
+      if type(id) ~= 'string' or not nonnegative(count) then
         return nil, 'Invalid lesson mistakes'
       end
     end
@@ -87,28 +99,101 @@ local function read(path)
     end
   end
   for id, card in pairs(data.cards) do
-    if type(id) ~= 'string' or type(card) ~= 'table' or type(card.due) ~= 'number'
-      or type(card.front) ~= 'string' or type(card.back) ~= 'string' or type(card.kind) ~= 'string' then
+    if type(id) ~= 'string' or type(card) ~= 'table' or not nonnegative(card.due)
+      or type(card.front) ~= 'string' or type(card.back) ~= 'string' or type(card.kind) ~= 'string'
+      or not optional_numbers(card, { 'ease', 'repetitions', 'interval', 'lapses', 'last_review', 'review_count' })
+      or ((card.repetitions or 0) >= 2 and card.interval == nil) then
       return nil, 'Invalid flashcard structure'
     end
   end
+  if next(data.reviews) ~= nil and not vim.islist(data.reviews) then
+    return nil, 'Invalid flashcard review history'
+  end
   for _, entry in ipairs(data.reviews) do
-    if type(entry) ~= 'table' or type(entry.at) ~= 'number' or type(entry.rating) ~= 'number'
-      or entry.rating < 1 or entry.rating > 4 then return nil, 'Invalid flashcard review structure' end
+    if type(entry) ~= 'table' or not nonnegative(entry.at) or not nonnegative(entry.rating)
+      or entry.rating < 1 or entry.rating > 4 or entry.rating % 1 ~= 0
+      or (entry.card ~= nil and type(entry.card) ~= 'string') then
+      return nil, 'Invalid flashcard review structure'
+    end
+    local dated, date = pcall(os.date, '%Y-%m-%d', entry.at)
+    if not dated or not date then return nil, 'Invalid flashcard review date' end
   end
   if data.practice ~= nil then
     if type(data.practice) ~= 'table' then return nil, 'Invalid practice history' end
     for id, record in pairs(data.practice) do
-      if type(id) ~= 'string' or type(record) ~= 'table' or type(record.attempts) ~= 'number'
-        or type(record.correct) ~= 'number' or type(record.consecutive_days) ~= 'number'
+      if type(id) ~= 'string' or type(record) ~= 'table' or not nonnegative(record.attempts)
+        or not nonnegative(record.correct) or not nonnegative(record.consecutive_days)
         or record.attempts < record.correct or record.correct < record.consecutive_days
-        or record.consecutive_days < 0 or type(record.due) ~= 'string' or type(record.last_answer) ~= 'number'
+        or type(record.due) ~= 'string' or not nonnegative(record.last_answer)
         or (record.last_success_day ~= nil and type(record.last_success_day) ~= 'string') then
         return nil, 'Invalid practice record: ' .. tostring(id)
       end
     end
   end
+  if data.grammar ~= nil then
+    if type(data.grammar) ~= 'table' then return nil, 'Invalid legacy grammar history' end
+    for id, record in pairs(data.grammar) do
+      if type(id) ~= 'string' or type(record) ~= 'table' then return nil, 'Invalid legacy grammar history' end
+    end
+  end
   return data
+end
+
+local function read_bytes(path)
+  local stat, stat_err, code = uv.fs_stat(path)
+  if not stat then return nil, stat_err, code end
+  if stat.type ~= 'file' then return nil, 'Study state must be a regular file' end
+  local fd, open_err, open_code = uv.fs_open(path, 'r', 0)
+  if not fd then return nil, open_err, open_code end
+  local chunks, offset = {}, 0
+  while true do
+    local bytes, read_err = uv.fs_read(fd, 262144, offset)
+    if not bytes then
+      uv.fs_close(fd)
+      return nil, read_err
+    end
+    if #bytes == 0 then break end
+    chunks[#chunks + 1] = bytes
+    offset = offset + #bytes
+  end
+  local closed, close_err = uv.fs_close(fd)
+  if not closed then return nil, close_err end
+  return table.concat(chunks)
+end
+
+local function decode(raw)
+  local ok, data = pcall(vim.json.decode, raw)
+  if not ok then return nil, 'Invalid study JSON' end
+  return M.validate(data)
+end
+
+local function read(path)
+  local bytes, err, code = read_bytes(path)
+  if not bytes then
+    if code == 'ENOENT' then return fresh() end
+    return nil, err
+  end
+  return decode(bytes)
+end
+
+local function snapshot(path)
+  local bytes, err, code = read_bytes(path)
+  if not bytes then
+    if code == 'ENOENT' then return { data = fresh(), exists = false, revision = 'missing' } end
+    return nil, err
+  end
+  local data, problem = decode(bytes)
+  return {
+    data = data,
+    exists = true,
+    revision = vim.fn.sha256(vim.base64.encode(bytes)),
+    problem = problem,
+  }, nil, bytes
+end
+
+function M.snapshot()
+  local result, err = snapshot(M.path())
+  return result, err
 end
 
 function M.status()
@@ -125,17 +210,14 @@ function M.get()
   return data
 end
 
-local function publish(path, data)
-  local encoded, payload = pcall(vim.json.encode, data)
-  if not encoded then return nil, payload end
-  local temp = path .. '.tmp'
-  local fd, err = uv.fs_open(temp, 'w', 384)
-  if not fd then return nil, err end
+local function publish(path, payload)
+  local fd, temp = uv.fs_mkstemp(path .. '.tmp-XXXXXX')
+  if not fd then return nil, temp end
   local bytes, write_err = uv.fs_write(fd, payload, 0)
   local synced, sync_err
   if bytes == #payload then synced, sync_err = uv.fs_fsync(fd) end
   local closed, close_err = uv.fs_close(fd)
-  local ok
+  local ok, err
   if synced and closed then
     local code
     ok, err, code = uv.fs_rename(temp, path)
@@ -154,17 +236,31 @@ local function publish(path, data)
   return nil, err or write_err or sync_err or close_err or 'Incomplete write'
 end
 
-function M.update(mutate)
-  local path = M.path()
+local function publish_json(path, data)
+  local encoded, payload = pcall(vim.json.encode, data)
+  if not encoded then return nil, payload end
+  return publish(path, payload)
+end
+
+local function with_lock(path, action)
   local parent = vim.fs.dirname(path)
   local made, mkdir_err = pcall(vim.fn.mkdir, parent, 'p')
-  if not made then report(mkdir_err); return nil end
+  if not made then return nil, mkdir_err end
   -- Serialize read/modify/write across Neovim instances. A surviving lock after
   -- a crash is reported by health and can be removed with all instances closed.
   local lock = path .. '.lock'
   local acquired, lock_err = uv.fs_mkdir(lock, 448)
-  if not acquired then report('Could not lock ' .. path .. ': ' .. lock_err); return nil end
-  local ok, result, err = pcall(function()
+  if not acquired then return nil, 'Could not lock ' .. path .. ': ' .. lock_err end
+  local ok, result, err = pcall(action)
+  local unlocked, unlock_err = uv.fs_rmdir(lock)
+  if not unlocked then report('Could not remove study lock: ' .. unlock_err) end
+  if not ok then return nil, result end
+  return result, err
+end
+
+function M.update(mutate)
+  local path = M.path()
+  local result, err = with_lock(path, function()
     local data, load_err = read(path)
     if not data then return nil, load_err end
     local previous = vim.deepcopy(data)
@@ -185,18 +281,53 @@ function M.update(mutate)
       data.daily[activity] = totals
     end
     if uv.fs_stat(path) then
-      local saved, backup_err = publish(path .. '.bak', previous)
+      local saved, backup_err = publish_json(path .. '.bak', previous)
       if not saved then return nil, backup_err end
     end
-    local saved, save_err = publish(path, data)
+    local saved, save_err = publish_json(path, data)
     if not saved then return nil, save_err end
     return data
   end)
-  local unlocked, unlock_err = uv.fs_rmdir(lock)
-  if not unlocked then report('Could not remove study lock: ' .. unlock_err) end
-  if not ok then report(result); return nil end
   if not result then if err then report(err) end; return nil end
   return result
+end
+
+function M.replace(data, expected_revision)
+  local valid, invalid = M.validate(data)
+  if not valid then return nil, invalid end
+  local path = M.path()
+  return with_lock(path, function()
+    local current, read_err, previous = snapshot(path)
+    if not current then return nil, read_err end
+    if current.revision ~= expected_revision then
+      return nil, 'Study data changed after the preview. Reopen the restore preview.'
+    end
+
+    -- Advance the revision even when restoring an older checkpoint so an
+    -- already-open beginner lesson cannot write its stale progress back.
+    local restored = vim.deepcopy(data)
+    local seconds, micros = uv.gettimeofday()
+    local revision = math.max(
+      restored.lesson.revision or 0,
+      current.data and current.data.lesson.revision or 0,
+      seconds * 1000000 + micros
+    )
+    if revision >= 9007199254740991 then return nil, 'Study revision is out of range' end
+    restored.lesson.revision = revision + 1
+    local encoded, payload = pcall(vim.json.encode, restored)
+    if not encoded then return nil, payload end
+
+    local archive
+    if current.exists then
+      archive = current.problem and ('%s.before-restore-%d-%s'):format(path, uv.os_getpid(), tostring(uv.hrtime()))
+        or path .. '.bak'
+      local saved, backup_err = publish(archive, previous)
+      if not saved then return nil, backup_err end
+    end
+    local saved, save_err = publish(path, payload)
+    if not saved then return nil, save_err end
+    return true, archive
+  end)
 end
 
 -- Older quizzes keep writing their original study log. Surface their real
