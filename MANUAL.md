@@ -16,6 +16,7 @@ examples use PowerShell and resolve paths for the current user.
 - [Language support and formatting](#language-support-and-formatting)
 - [Python debugging](#python-debugging)
 - [Git and project terminals](#git-and-project-terminals)
+- [Project workspaces](#project-workspaces)
 - [AI session workspaces](#ai-session-workspaces)
 - [Azure and cloud tools](#azure-and-cloud-tools)
 - [CSV and TSV tables](#csv-and-tsv-tables)
@@ -68,6 +69,10 @@ Use these commands to check the setup:
 ```
 
 ## Updating and restoring
+
+Use the [PowerShell setup script](NeovimProfiles/README.md#install-or-update-a-profile)
+to preview and perform a profile update or restore a backup. The manual steps
+below also cover migration from the old default profile and WezTerm recovery.
 
 ### Moving from the old default coding profile
 
@@ -405,7 +410,29 @@ and `:GitBlame` shows line blame. `GitRebaseStatus` displays information;
 use Neogit, LazyGit, or Git commands to perform a rebase. Scratch notes are
 stored locally.
 
+## Project workspaces
+
+Press `Space p w` or run `:Workspace` to pick a recent project. Choose
+**Open a folder...** to add a project, or run `:WorkspaceOpen` followed by
+its folder path. Each workspace tab uses the project folder as its working
+directory. Existing project tabs stay open, including unsaved edits and
+running terminals.
+
+When switching projects or quitting normally, Neovim saves file tabs,
+split positions, the active file and cursor positions, and other listed
+files for the project. Use `:WorkspaceSave` to save the layout on demand.
+When the project has no open tabs, the picker rebuilds its saved layout.
+The snapshot contains file paths and layout data in the coding profile's
+local state directory. Unsaved text, terminal sessions, and plugin windows
+stay in the live editor.
+
 ## AI session workspaces
+
+Press `Space a s` or run `:AISessions` to see open Codex and Claude panels and
+grid sessions across projects. Each row shows the project folder, session name,
+status, and available token usage. Choose **Focus** to show the session,
+**Rename** to change its display name, or **Close** to end its process after
+confirmation. Display names last for the current Neovim session.
 
 For a single bottom panel, use `:CodexPrompt` or `:ClaudePrompt` (interactive
 aliases `:Codex_Prompt` and `:Claude_Prompt`). These start the real CLI in the
@@ -419,10 +446,10 @@ Claude can also reopen for a permission request. If you switch tabs, a
 notification is shown instead of changing tabs. Codex's panel uses a temporary
 per-process notification override, so the global Codex `notify` command does
 not run for that panel. Other sessions retain their existing settings. The
-status line shows panel state and token usage: Codex `total` is cumulative for
-the session, updated after each response from that session's local transcript;
-Claude `context` is the current context input count, updated by Claude's status
-line. These are different measurements, not account limits. `—` means usage is
+status line shows panel state and token usage. Codex **Session total** is
+cumulative for the session and updates after each response. Claude **Input
+context** shows the latest input token count for the context window, including
+cached input. `—` means usage is
 unavailable; for example, Codex may not have a readable transcript. The Claude
 panel temporarily uses its own CLI status line for the counter, overriding any
 custom Claude status line in that panel. CLI permissions and approval settings
@@ -431,7 +458,7 @@ are unchanged.
 Install the external [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) and/or
 [Claude Code](https://code.claude.com/docs/en/setup), sign in using their own
 instructions. Check `codex --version` and `claude --version` in the terminal
-you use to start Neovim. `Space a c` and `Space a C` each open a single terminal.
+you use to start Neovim. `Space a c` and `Space a C` open the Codex and Claude panels.
 The commands below create a dedicated **Neovim tab page** with one or more sessions:
 
 | Command | Action |
@@ -444,6 +471,11 @@ The commands below create a dedicated **Neovim tab page** with one or more sessi
 
 Counts must be whole numbers from 1 to 8. `:Codex_8`, `:Claude_8`,
 `:Codex_End`, and `:Claude_End` are interactive command-line abbreviations.
+For Codex grids, the status line shows the focused session number and its
+cumulative token total after a response. It shows `—` when the count is not
+available. Each grid session uses its own Codex notification override, so the
+global Codex `notify` command does not run for those sessions. Node.js is
+required for this indicator. The indicator is hidden in narrow windows.
 Use the forms without underscores in scripts and mappings.
 
 Your code stays in its original tab. In the AI tab, Bufferline hides the file
@@ -778,14 +810,18 @@ or change your active Neovim configuration:
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-workspaces.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-ai-controls.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-startup.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
+python tools/verify-wallpapers.py
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```
 
@@ -807,6 +843,10 @@ does not modify the original cache. This only exercises startup and does not
 verify every plugin, language server, or interactive feature.
 
 The additional commands verify Japanese note creation and preservation in an isolated test vault, plus PowerShell argument forwarding, profile isolation, environment restoration, and CI launches. They do not activate the launcher in your current shell.
+
+The setup check exercises preview, installation, upgrade, and rollback in
+temporary profile directories. The wallpaper check verifies the file format
+and basic integrity of bundled PNG and JPEG assets.
 
 For documentation changes, `tools/verify-docs.lua` checks local links, translated
 heading and table coverage, exact shortcut/command labels, shared code examples,

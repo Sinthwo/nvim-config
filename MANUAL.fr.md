@@ -14,6 +14,7 @@
 - [Prise en charge des langages et formatage](#prise-en-charge-des-langages-et-formatage)
 - [Débogage Python](#débogage-python)
 - [Git et terminaux du projet](#git-et-terminaux-du-projet)
+- [Espaces de travail des projets](#espaces-de-travail-des-projets)
 - [Espaces de travail des sessions IA](#espaces-de-travail-des-sessions-ia)
 - [Azure et outils cloud](#azure-et-outils-cloud)
 - [Tableaux CSV et TSV](#tableaux-csv-et-tsv)
@@ -54,6 +55,8 @@ Vérifiez la configuration avec ces commandes :
 ```
 
 ## Mise à jour et restauration
+
+Le [script d’installation PowerShell (anglais)](NeovimProfiles/README.md#install-or-update-a-profile) permet de prévisualiser et d’effectuer la mise à jour d’un profil ou de restaurer une sauvegarde. Les étapes manuelles ci-dessous couvrent aussi la migration depuis l’ancien profil par défaut et la restauration de WezTerm.
 
 ### Migrer depuis le profil par défaut
 
@@ -310,11 +313,34 @@ Le terminal s’ouvre à la racine du projet, identifiée à partir de Git, des 
 
 `:GitDiffPicker` affiche les blocs de différences, `:GitLogLine` l’historique de la ligne courante et `:GitBlame` ses informations d’auteur. `GitRebaseStatus` affiche des informations ; effectuez un rebase avec Neogit, LazyGit ou Git. Les notes sont enregistrées localement.
 
+## Espaces de travail des projets
+
+Appuyez sur `Space p w` ou lancez `:Workspace` pour choisir un projet récent.
+Sélectionnez **Open a folder...** pour ajouter un projet, ou indiquez le chemin
+de son dossier après `:WorkspaceOpen`. Chaque onglet de l’espace de travail
+utilise le dossier du projet comme répertoire courant. Les onglets existants
+restent ouverts, avec leurs modifications non enregistrées et leurs terminaux.
+
+Quand vous changez de projet ou quittez normalement, Neovim enregistre les
+onglets de fichiers, la disposition des fenêtres, le fichier actif, les
+positions des curseurs et les autres fichiers listés. Utilisez `:WorkspaceSave`
+pour enregistrer la disposition à la demande. Quand aucun onglet du projet
+n’est ouvert, le sélecteur restaure la disposition enregistrée. Les chemins
+et la disposition sont stockés dans le répertoire d’état local du profil de
+code. Le texte non enregistré, les sessions de terminal et les fenêtres des
+plugins restent dans la session Neovim en cours.
+
 ## Espaces de travail des sessions IA
 
-`:CodexPrompt` et `:ClaudePrompt` ouvrent le CLI correspondant en bas du projet courant ; `:Codex_Prompt` et `:Claude_Prompt` sont des alias interactifs. Appuyez deux fois sur `Esc`, puis utilisez `:AIHide` pour masquer le panneau sans arrêter le processus. La commande de départ le rouvre ; `:AIStop` arrête le processus ciblé. Fermer Neovim arrête aussi ses processus. Avec Node.js, le panneau se rouvre après une réponse ; si un autre onglet est actif, une notification apparaît. La barre affiche `total` pour Codex (cumul de la session après chaque réponse) et `context` pour Claude (contexte d'entrée actuel) ; `—` indique une valeur indisponible. Ce ne sont pas des quotas. Le panneau Claude remplace temporairement sa ligne de statut personnalisée. Pour ce panneau Codex, le hook local au processus remplace le réglage global `notify` ; les autres sessions restent inchangées.
+Appuyez sur `Space a s` ou lancez `:AISessions` pour afficher les sessions
+Codex et Claude de tous les projets. Le sélecteur affiche le dossier, le nom,
+l’état et l’usage disponible. **Focus** ouvre la session sélectionnée,
+**Rename** change son nom d’affichage et **Close** arrête son processus après
+confirmation. Les noms d’affichage sont propres à la session Neovim en cours.
 
-Installez la [CLI Codex](https://learn.chatgpt.com/docs/codex/cli) et/ou [Claude Code](https://code.claude.com/docs/en/setup), puis connectez-vous en suivant leurs instructions. Vérifiez `codex --version` et `claude --version` dans le terminal utilisé pour lancer Neovim. `Space a c` et `Space a C` ouvrent chacun un terminal unique. Les commandes suivantes créent un **onglet Neovim** dédié contenant une ou plusieurs sessions :
+`:CodexPrompt` et `:ClaudePrompt` ouvrent le CLI correspondant en bas du projet courant ; `:Codex_Prompt` et `:Claude_Prompt` sont des alias interactifs. Appuyez deux fois sur `Esc`, puis utilisez `:AIHide` pour masquer le panneau sans arrêter le processus. La commande de départ le rouvre ; `:AIStop` arrête le processus ciblé. Fermer Neovim arrête aussi ses processus. Avec Node.js, le panneau se rouvre après une réponse ; si un autre onglet est actif, une notification apparaît. La barre affiche **Session total** pour Codex (cumul de la session après chaque réponse) et **Input context** pour Claude (contexte d'entrée actuel) ; `—` indique une valeur indisponible. Ce ne sont pas des quotas. Le panneau Claude remplace temporairement sa ligne de statut personnalisée. Pour ce panneau Codex, le hook local au processus remplace le réglage global `notify` ; les autres sessions restent inchangées.
+
+Installez la [CLI Codex](https://learn.chatgpt.com/docs/codex/cli) et/ou [Claude Code](https://code.claude.com/docs/en/setup), puis connectez-vous en suivant leurs instructions. Vérifiez `codex --version` et `claude --version` dans le terminal utilisé pour lancer Neovim. `Space a c` et `Space a C` ouvrent les panneaux Codex et Claude. Les commandes suivantes créent un **onglet Neovim** dédié contenant une ou plusieurs sessions :
 
 | Commande | Action |
 | --- | --- |
@@ -570,14 +596,18 @@ Depuis le dossier du dépôt dans PowerShell, exécutez les commandes suivantes.
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-workspaces.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-ai-controls.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-startup.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
+python tools/verify-wallpapers.py
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```
 
@@ -586,6 +616,10 @@ La première commande vérifie la syntaxe Lua, les liens de documentation et les
 Ces vérifications simulent le comportement des plugins. Testez aussi les fonctionnalités interactives dans votre session Neovim habituelle. La dernière commande charge la configuration WezTerm et affiche ses raccourcis clavier.
 
 Les commandes supplémentaires vérifient les notes japonaises dans un coffre de test isolé, ainsi que les arguments PowerShell, la séparation des profils, la restauration de l’environnement et les lancements CI. Elles n’activent pas le lanceur dans votre shell actuel.
+
+Le test d’installation couvre la prévisualisation, l’installation, la mise à jour
+et la restauration dans des dossiers de profil temporaires. La vérification des
+images contrôle le format et l’intégrité de base des fichiers PNG et JPEG fournis.
 
 Pour les changements de documentation, `tools/verify-docs.lua` vérifie les liens
 locaux, la couverture des titres et tableaux traduits, les noms exacts des raccourcis

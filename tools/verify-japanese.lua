@@ -234,7 +234,11 @@ vim.g.jp_dictionary_tsv = dictionary_path
 eq(dictionary.search("fuchs")[1].word, "狐", "Search uses a local UTF-8 TSV")
 vim.g.jp_dictionary_tsv = nil
 vim.cmd("JapaneseHealth")
-check(table.concat(vim.api.nvim_buf_get_lines(0,0,-1,false), "\n"):find("built-in offline dictionary", 1, true), "Health discovers the Japanese runtime")
+-- Neovim can populate the health buffer asynchronously.
+check(vim.wait(5000, function()
+  local report = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  return report:find("built-in offline dictionary", 1, true) ~= nil
+end), "Health discovers the Japanese runtime")
 
 local tokenizer = require("jp.tokenizer")
 local analyzed, analysis
@@ -561,6 +565,25 @@ end
 local partial = '{"schema":1,"lesson":{"step":1,"completed":false},"cards":{},"reviews":[],"listening":{"items":{"a":{}}},"conversation":{"scenarios":{"a":{}}}}'
 vim.fn.writefile({ partial }, state.path())
 check(state.get() ~= nil, 'Older optional histories with missing counters remain readable')
+
+if vim.fn.has('win32') == 1 then
+  local rename = vim.uv.fs_rename
+  local state_path = state.path()
+  local blocked = false
+  vim.uv.fs_rename = function(from, to)
+    if to == state_path .. '.bak' and not blocked then
+      blocked = true
+      return nil, 'Simulated Windows sharing conflict', 'EPERM'
+    end
+    return rename(from, to)
+  end
+  local ok, updated = pcall(state.update, function(data) data.lesson.step = 2 end)
+  vim.uv.fs_rename = rename
+  check(ok and blocked and updated, 'Study publication retries a transient Windows rename failure')
+  eq(state.get().lesson.step, 2, 'The update is published after the sharing conflict')
+  local backup = vim.json.decode(table.concat(vim.fn.readfile(state_path .. '.bak'), '\n'))
+  eq(backup.lesson.step, 1, 'The backup preserves the prior study state')
+end
 
 -- Inspect the real optional plugin specifications without invoking lazy or Git.
 local specs, lazy_opts

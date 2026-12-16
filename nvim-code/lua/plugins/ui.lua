@@ -624,8 +624,11 @@ return {
 
             {
               function()
-                local focused = require("config.ai_grid_usage").status(vim.api.nvim_get_current_buf())
-                return focused ~= "" and focused or require("config.ai_panel").status()
+                local buf = vim.api.nvim_get_current_buf()
+                if vim.b[buf].ai_workspace then
+                  return require("config.ai_grid_usage").status(buf)
+                end
+                return require("config.ai_panel").status()
               end,
               cond = function() return vim.o.columns >= 100 end,
             },

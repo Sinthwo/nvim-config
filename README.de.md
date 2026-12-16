@@ -37,7 +37,9 @@ git clone https://github.com/Sinthwo/nvim-config.git
 Set-Location -LiteralPath '.\nvim-config'
 ```
 
-Schließe Neovim, öffne PowerShell im Repositoryordner und führe die folgenden Befehle aus. Eine vorhandene Konfiguration wird vor dem Kopieren der neuen Dateien in eine Sicherung mit Zeitstempel verschoben. Installierte Plugindaten bleiben erhalten.
+Mit dem [PowerShell-Installationsskript (Englisch)](NeovimProfiles/README.md#install-or-update-a-profile) kannst du die Installation beider Profile vorab prüfen, ein Profil installieren oder es unter Beibehaltung lokaler Einstellungen aktualisieren.
+
+Für die manuelle Installation schließe Neovim, öffne PowerShell im Repositoryordner und führe die folgenden Befehle aus. Eine vorhandene Konfiguration wird vor dem Kopieren der neuen Dateien in eine Sicherung mit Zeitstempel verschoben. Installierte Plugindaten bleiben erhalten.
 
 Bei Fehlern in Dateioperationen werden die Befehle abgebrochen. Bewahre den ausgegebenen Sicherungspfad auf.
 Lies bei einer vorhandenen Installation zuerst [Aktualisieren und Wiederherstellen](MANUAL.de.md#aktualisieren-und-wiederherstellen),
@@ -124,6 +126,8 @@ Die Leader-Taste ist **Leertaste**. Drücke die aufgeführten Tasten nacheinande
 Mit `:Codex 8` oder `:Claude 8` öffnest du acht unabhängige CLI-Sitzungen in einem eigenen Neovim-Tab. Beim Öffnen eines Bildes oder PDFs entsteht ein separater WezTerm-Vorschautab. Installiere die erforderlichen externen Werkzeuge vor der Verwendung dieser Funktionen; siehe [Handbuch](MANUAL.de.md#arbeitsbereiche-für-ki-sitzungen) und [Cloud-Einrichtungsanleitung](nvim-code/SETUP-CLOUD-TOOLS.de.md).
 
 ## Optionale Funktionen
+
+Mit `Space p w` wechselst du zwischen zuletzt verwendeten [Projektarbeitsbereichen](MANUAL.de.md#projektarbeitsbereiche) und stellst die gespeicherten Tabs und Fensteraufteilungen wieder her.
 
 Prüfe Änderungen mit `:CodeDiff` oder `:MiniDiffOverlay`, schalte Dateinamen
 in Splits mit `:InclineToggle` um und öffne mit `:Oil` einen bearbeitbaren Ordner.

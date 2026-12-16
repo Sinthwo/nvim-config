@@ -62,8 +62,8 @@ if (family === 'codex') {
         const context = data.context_window;
         if (context && context.current_usage && Number.isSafeInteger(context.total_input_tokens) && context.total_input_tokens >= 0) {
           emit('usage', { tokens: context.total_input_tokens, kind: 'context' });
-          process.stdout.write('Context: ' + context.total_input_tokens + ' tokens');
-        } else { emit('usage_unavailable'); process.stdout.write('Context: unavailable'); }
+          process.stdout.write('Input context: ' + context.total_input_tokens + ' tokens');
+        } else { emit('usage_unavailable'); process.stdout.write('Input context: unavailable'); }
         return;
       }
       const event = data.hook_event_name;

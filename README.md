@@ -44,9 +44,13 @@ git clone https://github.com/Sinthwo/nvim-config.git
 Set-Location -LiteralPath '.\nvim-config'
 ```
 
-Close Neovim, then open PowerShell in the repository folder and run the commands
-below. Any existing `nvim-code` configuration is moved to a timestamped backup
-before the new files are copied. Its existing plugin data is kept.
+Use the [PowerShell setup script](NeovimProfiles/README.md#install-or-update-a-profile)
+to preview, install, or update either profile and keep its local settings.
+
+To install the coding profile manually, close Neovim and run the commands
+below from the repository folder. The commands move any existing `nvim-code`
+configuration to a timestamped backup before copying the new files. The
+installed plugin data is kept.
 
 The commands stop on file-operation errors. Keep the printed backup path.
 For an existing installation, read [Updating and restoring](MANUAL.md#updating-and-restoring)
@@ -144,6 +148,9 @@ tab. Install the required external tools before using these features; see the
 [cloud setup guide](nvim-code/SETUP-CLOUD-TOOLS.md).
 
 ## Optional features
+
+Press `Space p w` to switch between recent [project workspaces](MANUAL.md#project-workspaces)
+and restore each project's saved tabs and splits.
 
 Review changes with `:CodeDiff` or `:MiniDiffOverlay`, toggle split filenames
 with `:InclineToggle`, and open an editable directory buffer with `:Oil`.

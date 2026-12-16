@@ -691,6 +691,7 @@ end)
 _G.Snacks = saved_snacks
 
 -- Focus and floating zoom reuse existing terminals without changing the grid.
+package.loaded['config.ai_grid_usage'] = dofile('nvim-code/lua/config/ai_grid_usage.lua')
 fake = fake_vim()
 with_vim(fake, function()
   local tabs, wins, buffers = { [1] = { 1 } }, { [1] = { tab = 1, buf = 1 } }, { [1] = true }
@@ -719,6 +720,7 @@ with_vim(fake, function()
   fake.api.nvim_tabpage_is_valid = function(id) return tabs[id] ~= nil end
   fake.api.nvim_list_tabpages = function() return real.tbl_keys(tabs) end
   fake.api.nvim_win_is_valid = function(id) return wins[id] ~= nil end
+  fake.api.nvim_win_get_buf = function(id) return wins[id].buf end
   fake.api.nvim_set_current_win = function(id) win, tab = id, wins[id].tab end
   fake.api.nvim_set_current_tabpage = function(id) tab, win = id, tabs[id][1] end
   fake.api.nvim_create_user_command = function(name, callback) commands[name] = callback end
@@ -736,7 +738,9 @@ with_vim(fake, function()
     end
     wins[id] = nil
   end
-  package.loaded["config.project"] = { root = function(buf) code_root_buf = buf; return home .. "/work" end }
+  package.loaded["config.ai_project"] = {
+    root = function() code_root_buf = fake.api.nvim_get_current_buf(); return home .. "/work" end,
+  }
   local function new_buffer() next_buf = next_buf + 1; buffers[next_buf] = true; return next_buf end
   local function new_window(buf)
     next_win = next_win + 1

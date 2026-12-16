@@ -14,33 +14,60 @@ WezTerm wallpaper and dashboard integration.
 
 The [screenshot gallery](../docs/screenshots/README.md#japanese-writing-profile) also shows the kana and kanji references.
 
-## Install the Japanese profile
+## Install or update a profile
 
-Install the coding configuration using the [main README](../README.md).
-Then close Neovim and run this from the repository folder in PowerShell.
-It asks Neovim for the Japanese profile's actual configuration directory,
-including `XDG_CONFIG_HOME`, and backs up an existing installation.
-Plugin caches and personal study history are downloaded or created locally.
+Install Neovim and the other [requirements](../README.md#requirements).
+Close Neovim, open PowerShell in the repository folder, and use the first
+command to preview installation. Run the second command to apply it.
 
 ```powershell
-$previousApp = [Environment]::GetEnvironmentVariable('NVIM_APPNAME', 'Process')
-try {
-    $env:NVIM_APPNAME = 'nvim-jp'
-    $jpDir = (& nvim.exe --headless -u NONE -i NONE -n --cmd 'lua io.write(vim.fn.stdpath("config"))' +qa).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $jpDir) { throw 'Could not find the Japanese config directory.' }
-} finally {
-    if ($null -eq $previousApp) { Remove-Item Env:NVIM_APPNAME -ErrorAction SilentlyContinue }
-    else { $env:NVIM_APPNAME = $previousApp }
-}
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-if (Test-Path -LiteralPath $jpDir) {
-    Move-Item -LiteralPath $jpDir -Destination "$jpDir.backup-$stamp" -ErrorAction Stop
-    Write-Host "Japanese profile backup: $jpDir.backup-$stamp"
-}
-New-Item -ItemType Directory -Path (Split-Path -Parent $jpDir) -Force -ErrorAction Stop | Out-Null
-Copy-Item -LiteralPath '.\nvim-jp' -Destination $jpDir -Recurse -ErrorAction Stop
+& '.\NeovimProfiles\Setup-NvimProfiles.ps1' -Profile Coding -WhatIf
+& '.\NeovimProfiles\Setup-NvimProfiles.ps1' -Profile Coding
+```
 
+The script asks `nvim.exe` for the selected profile's config directory and
+honors `XDG_CONFIG_HOME`. Updating saves the current config in a timestamped
+backup and prints its path. Coding updates keep the selected wallpaper,
+favorites, and rotation mode. Japanese updates keep `jp-settings.json`, which
+stores note locations and Anki settings. Other local config edits and custom
+images are stored in the backup. Copy personal images into the same relative
+locations in the new wallpaper folder to use them again. Plugin caches and
+Japanese study history live outside the config directory and are kept in place.
+
+To restore, close Neovim and enter the path printed during an earlier setup.
+Use the same profile you used to create the backup. The script keeps that
+backup and saves the current config in a new backup before restoring.
+If a backup contains junctions or symbolic links, use a manual directory
+restore to keep those links.
+
+```powershell
+$backup = Read-Host 'Directory of the backup to restore'
+& '.\NeovimProfiles\Setup-NvimProfiles.ps1' -Profile Coding -RestoreBackup $backup -WhatIf
+& '.\NeovimProfiles\Setup-NvimProfiles.ps1' -Profile Coding -RestoreBackup $backup
+```
+
+After updating or restoring a coding config, run `:Lazy restore` and restart
+Neovim to use its pinned plugin versions. Use `:checkhealth coding` or
+`:JapaneseHealth` for setup diagnostics in the corresponding profile. See
+[WezTerm installation](../README.md#optional-wezterm-configuration) for the
+companion terminal setup.
+
+## Install the Japanese profile
+
+The Japanese profile can be installed on its own. Use `Japanese` in place of
+`Coding` in the install, update, or restore commands above.
+
+```powershell
+& '.\NeovimProfiles\Setup-NvimProfiles.ps1' -Profile Japanese -WhatIf
+& '.\NeovimProfiles\Setup-NvimProfiles.ps1' -Profile Japanese
+```
+
+To add the optional `nvim`, `nvim-code`, and `nvim-jp` commands, copy the
+launcher from the repository folder in PowerShell.
+
+```powershell
 # Keep the launcher beside your PowerShell profile.
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $launcherDir = Join-Path (Split-Path -Parent $PROFILE) 'NeovimProfiles'
 New-Item -ItemType Directory -Path $launcherDir -Force -ErrorAction Stop | Out-Null
 $launcherFile = Join-Path $launcherDir 'NvimProfiles.ps1'
@@ -50,11 +77,6 @@ if (Test-Path -LiteralPath $launcherFile) {
 Copy-Item -LiteralPath '.\NeovimProfiles\NvimProfiles.ps1' -Destination $launcherFile -ErrorAction Stop
 . $launcherFile
 ```
-
-If updating an existing Japanese installation, copy its `jp-settings.json`
-from the timestamped backup into the new profile to keep the verified vault
-and Anki mapping, or run `:JPSetup` again. The example JSON has empty paths;
-no personal settings are included in this repository.
 
 For future PowerShell sessions, add this line once to your existing `$PROFILE`:
 

@@ -36,7 +36,9 @@ git clone https://github.com/Sinthwo/nvim-config.git
 Set-Location -LiteralPath '.\nvim-config'
 ```
 
-Neovim を閉じ、リポジトリのフォルダーで PowerShell を開いて、次のコマンドを実行してください。既存の設定がある場合、新しいファイルをコピーする前に、日時付きのバックアップへ移動します。インストール済みのプラグインデータは保持されます。
+[PowerShell セットアップスクリプト（英語）](NeovimProfiles/README.md#install-or-update-a-profile)では、各プロファイルのインストールや更新を事前に確認し、ローカル設定を引き継げます。
+
+手動でインストールする場合は、Neovim を閉じ、リポジトリのフォルダーで PowerShell を開いて、次のコマンドを実行してください。既存の設定がある場合、新しいファイルをコピーする前に、日時付きのバックアップへ移動します。インストール済みのプラグインデータは保持されます。
 
 ファイル操作に失敗するとコマンドは停止します。表示されたバックアップ先を控えてください。
 既存の設定を置き換える前に、[更新と復元](MANUAL.ja.md#更新と復元)でローカル設定の引き継ぎ方法を確認してください。
@@ -122,6 +124,8 @@ Copy-Item -LiteralPath '.\WezTerminal-Config\.wezterm.lua' -Destination $wezterm
 `:Codex 8` または `:Claude 8` を使うと、専用の Neovim タブに独立した CLI セッションを 8 個開けます。画像や PDF を開くと、別の WezTerm プレビュータブが作成されます。これらの機能を使う前に、必要な外部ツールをインストールしてください。[マニュアル](MANUAL.ja.md#ai-セッションのワークスペース)と[クラウド設定ガイド](nvim-code/SETUP-CLOUD-TOOLS.ja.md)をご覧ください。
 
 ## オプション機能
+
+`Space p w` で最近使った[プロジェクトワークスペース](MANUAL.ja.md#プロジェクトワークスペース)を切り替え、保存済みのタブと分割ウィンドウの配置を復元できます。
 
 `:CodeDiff` または `:MiniDiffOverlay` で変更を確認し、`:InclineToggle` で分割ウィンドウの
 ファイル名表示を切り替え、`:Oil` で編集可能なディレクトリを開けます。

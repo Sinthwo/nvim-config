@@ -14,6 +14,7 @@
 - [言語サポートと整形](#言語サポートと整形)
 - [Python のデバッグ](#python-のデバッグ)
 - [Git とプロジェクトターミナル](#git-とプロジェクトターミナル)
+- [プロジェクトワークスペース](#プロジェクトワークスペース)
 - [AI セッションのワークスペース](#ai-セッションのワークスペース)
 - [Azure とクラウドツール](#azure-とクラウドツール)
 - [CSV・TSV の表](#csvtsv-の表)
@@ -54,6 +55,8 @@ wezterm --version
 ```
 
 ## 更新と復元
+
+[PowerShell セットアップスクリプト（英語）](NeovimProfiles/README.md#install-or-update-a-profile)で、プロファイルの更新やバックアップからの復元を事前に確認して実行できます。以下の手順では、以前の既定プロファイルからの移行や WezTerm の設定の復元も扱います。
 
 ### 以前の既定プロファイルから移行する
 
@@ -304,11 +307,31 @@ prettier-plugin-astro も必要です。整形は引き続き `Space c f` で手
 
 `:GitDiffPicker` は差分、`:GitLogLine` は現在の行の履歴、`:GitBlame` は行の作者情報を表示します。`GitRebaseStatus` は情報を表示するコマンドです。リベースは Neogit、LazyGit、Git コマンドで行ってください。メモはローカルに保存されます。
 
+## プロジェクトワークスペース
+
+`Space p w` または `:Workspace` で最近使ったプロジェクトを選べます。新しい
+プロジェクトは **Open a folder...** を選ぶか、`:WorkspaceOpen` にフォルダーのパスを
+指定して追加します。各ワークスペースのタブはプロジェクトフォルダーを作業ディレクトリ
+として使います。プロジェクトを切り替えても、既存のタブや未保存の編集内容、実行中の
+ターミナルは保持されます。
+
+プロジェクトの切り替え時や通常の終了時に、ファイルタブ、分割ウィンドウの配置、
+アクティブなファイル、カーソル位置、バッファ一覧にあるほかのファイルを保存します。
+任意のタイミングで保存するには `:WorkspaceSave` を使います。プロジェクトのタブが
+開いていなければ、選択時に保存済みの配置を復元します。ファイルのパスと配置は
+コーディングプロファイルのローカル状態ディレクトリに保存されます。未保存のテキスト、
+ターミナルセッション、プラグインのウィンドウは実行中の Neovim セッションに残ります。
+
 ## AI セッションのワークスペース
 
-`:CodexPrompt` と `:ClaudePrompt` は現在のプロジェクトの下部に各 CLI を開きます。`:Codex_Prompt` と `:Claude_Prompt` は対話用の別名です。`Esc` を2回押してから `:AIHide` を実行するとプロセスを動かしたまま隠せます。元のコマンドで再表示し、`:AIStop` で選択中のプロセスを停止します。Neovim を終了するとプロセスも終了します。Node.js があれば応答後にパネルが再表示され、別タブでは通知されます。ステータス行は Codex のセッション累計 `total`（応答後に更新）と Claude の現在の入力コンテキスト `context` を表示し、取得できない場合は `—` を表示します。利用枠ではありません。Claude パネルでは独自のステータス行が一時的に置き換わります。この Codex パネルではプロセス固有のフックがグローバルの `notify` 設定を置き換え、他のセッションには影響しません。
+`Space a s` または `:AISessions` で、全プロジェクトの Codex と Claude の
+セッションを一覧表示します。フォルダー、名前、状態、取得できたトークン数を確認できます。
+**Focus** は選択したセッションを表示し、**Rename** は表示名を変更し、**Close** は
+確認後にそのプロセスを終了します。表示名は現在の Neovim セッションに適用されます。
 
-外部の [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) または [Claude Code](https://code.claude.com/docs/en/setup) をインストールし、それぞれの案内に従ってサインインしてください。Neovim を起動するターミナルで `codex --version` と `claude --version` を確認します。`Space a c` と `Space a C` は、それぞれ 1 つのターミナルを開きます。次のコマンドは、1 つ以上のセッションを含む専用の **Neovim タブページ** を作成します。
+`:CodexPrompt` と `:ClaudePrompt` は現在のプロジェクトの下部に各 CLI を開きます。`:Codex_Prompt` と `:Claude_Prompt` は対話用の別名です。`Esc` を2回押してから `:AIHide` を実行するとプロセスを動かしたまま隠せます。元のコマンドで再表示し、`:AIStop` で選択中のプロセスを停止します。Neovim を終了するとプロセスも終了します。Node.js があれば応答後にパネルが再表示され、別タブでは通知されます。ステータス行は Codex のセッション累計 **Session total**（応答後に更新）と Claude の現在の入力コンテキスト **Input context** を表示し、取得できない場合は `—` を表示します。利用枠ではありません。Claude パネルでは独自のステータス行が一時的に置き換わります。この Codex パネルではプロセス固有のフックがグローバルの `notify` 設定を置き換え、他のセッションには影響しません。
+
+外部の [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) または [Claude Code](https://code.claude.com/docs/en/setup) をインストールし、それぞれの案内に従ってサインインしてください。Neovim を起動するターミナルで `codex --version` と `claude --version` を確認します。`Space a c` と `Space a C` は、それぞれ Codex と Claude のパネルを開きます。次のコマンドは、1 つ以上のセッションを含む専用の **Neovim タブページ** を作成します。
 
 | コマンド | 操作 |
 | --- | --- |
@@ -558,14 +581,18 @@ git config user.email 'YOUR_GITHUB_NOREPLY_EMAIL'
 ```powershell
 nvim --headless -u NONE -i NONE -n -l tools/verify-config.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-coding.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-workspaces.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-ai-panel.lua
+nvim --headless -u NONE -i NONE -n -l tools/verify-ai-controls.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-japanese-content.lua
 nvim --headless -u NONE -i NONE -n -l tools/verify-focus.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-profiles.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-isolation.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-startup.ps1
 nvim --headless -u NONE -i NONE -n -l tools/verify-docs.lua
+python tools/verify-wallpapers.py
 wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 ```
 
@@ -574,6 +601,9 @@ wezterm --config-file '.\WezTerminal-Config\.wezterm.lua' show-keys
 これらはプラグインの動作を模擬する確認です。対話的な機能は通常の Neovim セッションでも試してください。最後のコマンドは WezTerm 設定を読み込み、キーバインドを表示します。
 
 追加のコマンドは、独立したテスト保管庫で日本語ノートの作成と既存内容の保持を確認し、PowerShell の引数、プロファイル分離、環境変数の復元、CI 起動も検証します。現在のシェルにランチャーを登録しません。
+
+セットアップの検証では、一時プロファイルフォルダーでプレビュー、インストール、更新、復元を試します。
+画像の検証では、同梱の PNG と JPEG の形式と基本的な整合性を確認します。
 
 ドキュメントを変更したら `tools/verify-docs.lua` でローカルリンク、翻訳の見出しと表の網羅性、
 ショートカットとコマンドの正確な表記、共通コード例、画像の操作案内を確認します。英語と翻訳を一緒に

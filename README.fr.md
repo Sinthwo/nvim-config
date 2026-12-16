@@ -37,7 +37,9 @@ git clone https://github.com/Sinthwo/nvim-config.git
 Set-Location -LiteralPath '.\nvim-config'
 ```
 
-Fermez Neovim, puis ouvrez PowerShell dans le dossier du dépôt et exécutez les commandes ci-dessous. Toute configuration existante est déplacée vers une sauvegarde horodatée avant la copie des nouveaux fichiers. Les données des plugins installés sont conservées.
+Le [script d’installation PowerShell (anglais)](NeovimProfiles/README.md#install-or-update-a-profile) permet de prévisualiser, d’installer ou de mettre à jour chaque profil en conservant ses réglages locaux.
+
+Pour une installation manuelle, fermez Neovim, puis ouvrez PowerShell dans le dossier du dépôt et exécutez les commandes ci-dessous. Toute configuration existante est déplacée vers une sauvegarde horodatée avant la copie des nouveaux fichiers. Les données des plugins installés sont conservées.
 
 Les commandes s’arrêtent si une opération sur les fichiers échoue. Conservez le chemin de sauvegarde affiché.
 Pour une installation existante, consultez d’abord [Mise à jour et restauration](MANUAL.fr.md#mise-à-jour-et-restauration)
@@ -124,6 +126,8 @@ La touche leader est **Espace**. Appuyez successivement sur les touches indiqué
 Utilisez `:Codex 8` ou `:Claude 8` pour ouvrir huit sessions CLI indépendantes dans un onglet Neovim dédié. L’ouverture d’une image ou d’un PDF crée un onglet d’aperçu WezTerm distinct. Installez les outils externes requis avant d’utiliser ces fonctionnalités ; consultez le [manuel](MANUAL.fr.md#espaces-de-travail-des-sessions-ia) et le [guide de configuration cloud](nvim-code/SETUP-CLOUD-TOOLS.fr.md).
 
 ## Fonctionnalités facultatives
+
+Appuyez sur `Space p w` pour passer d’un [espace de travail de projet](MANUAL.fr.md#espaces-de-travail-des-projets) récent à l’autre et retrouver les onglets et la disposition des fenêtres enregistrés.
 
 Examinez les modifications avec `:CodeDiff` ou `:MiniDiffOverlay`, affichez les noms
 des fichiers dans les fenêtres avec `:InclineToggle` et ouvrez un dossier modifiable avec `:Oil`.

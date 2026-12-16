@@ -7,31 +7,7 @@ local workspaces = {
   Codex = {},
   Claude = {},
 }
-
-local function normal_code_buffer()
-  local current = vim.api.nvim_get_current_buf()
-
-  if vim.bo[current].buftype == "" then
-    return current
-  end
-
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if
-      vim.api.nvim_buf_is_valid(buf)
-      and vim.bo[buf].buflisted
-      and vim.bo[buf].buftype == ""
-    then
-      return buf
-    end
-  end
-
-  return current
-end
-
-local function project_root()
-  local buf = normal_code_buffer()
-  return require("config.project").root(buf)
-end
+local grid_numbers = { Codex = 0, Claude = 0 }
 
 local function mark_scratch_buffer(buf)
   if not vim.api.nvim_buf_is_valid(buf) then
@@ -44,7 +20,13 @@ local function mark_scratch_buffer(buf)
   end
 end
 
-local function start_terminal(command, cwd, label, family, index, total)
+local function set_winbar(win, terminal, maximized)
+  local name = terminal.name:gsub("%%", "%%%%")
+  vim.wo[win].winbar = " " .. name .. (maximized and " (maximized) | :UC to restore " or " ")
+end
+
+local function start_terminal(workspace, index)
+  local command, cwd, family = workspace.command, workspace.root, workspace.family
   -- Start the terminal in an unlisted scratch buffer so splits do not reuse
   -- a code buffer.
   vim.cmd("enew")
@@ -71,22 +53,35 @@ local function start_terminal(command, cwd, label, family, index, total)
   vim.bo[buf].bufhidden = "wipe"
 
   vim.b[buf].ai_workspace = true
+  vim.b[buf].ai_project_root = cwd
   vim.b[buf].ai_family = family
   vim.b[buf].ai_session_index = index
-  vim.b[buf].ai_session_total = total
+  vim.b[buf].ai_session_total = workspace.count
+
+  local terminal = {
+    win = vim.api.nvim_get_current_win(),
+    buf = buf,
+    index = index,
+    name = string.format("%s grid %d · %d/%d", family, workspace.number, index, workspace.count),
+  }
+  if vim.bo[buf].buftype == "terminal" then
+    vim.api.nvim_create_autocmd("TermClose", {
+      buffer = buf,
+      once = true,
+      callback = function()
+        terminal.exit_status = vim.v.event.status == 0 and "exited" or "failed"
+      end,
+    })
+  end
 
   vim.wo.number = false
   vim.wo.relativenumber = false
   vim.wo.signcolumn = "no"
-  vim.wo.winbar = " " .. label .. " "
+  set_winbar(terminal.win, terminal)
 
   pcall(vim.cmd, "stopinsert")
 
-  return {
-    win = vim.api.nvim_get_current_win(),
-    buf = buf,
-    job = vim.b[buf].terminal_job_id,
-  }
+  return terminal
 end
 
 local function remove_workspace_record(family, target)
@@ -206,7 +201,7 @@ local function create_workspace(command, display_name, count)
     return
   end
 
-  local root = project_root()
+  local root = require("config.ai_project").root()
   local origin_tab = vim.api.nvim_get_current_tabpage()
 
   -- Create a dedicated tab for the terminal sessions.
@@ -217,29 +212,26 @@ local function create_workspace(command, display_name, count)
 
   vim.t.ai_workspace = true
   vim.t.ai_family = display_name
+  vim.t.ai_project_root = root
 
   mark_scratch_buffer(initial_scratch)
 
+  grid_numbers[display_name] = grid_numbers[display_name] + 1
   local workspace = {
     family = display_name,
     command = command,
     tab = workspace_tab,
     origin_tab = origin_tab,
     root = root,
+    count = count,
+    number = grid_numbers[display_name],
     terminals = {},
   }
 
   table.insert(workspaces[display_name], workspace)
 
   -- Start the first session in the tab's initial window.
-  local first = start_terminal(
-    command,
-    root,
-    string.format("%s 1/%d", display_name, count),
-    display_name,
-    1,
-    count
-  )
+  local first = start_terminal(workspace, 1)
 
   table.insert(workspace.terminals, first)
 
@@ -261,14 +253,7 @@ local function create_workspace(command, display_name, count)
     vim.api.nvim_set_current_win(current)
     vim.cmd("belowright split")
 
-    local terminal = start_terminal(
-      command,
-      root,
-      string.format("%s %d/%d", display_name, i, count),
-      display_name,
-      i,
-      count
-    )
+    local terminal = start_terminal(workspace, i)
 
     current = terminal.win
     table.insert(first_column, terminal.win)
@@ -283,14 +268,7 @@ local function create_workspace(command, display_name, count)
       vim.cmd("rightbelow vsplit")
 
       local session_index = first_column_count + i
-      local terminal = start_terminal(
-        command,
-        root,
-        string.format("%s %d/%d", display_name, session_index, count),
-        display_name,
-        session_index,
-        count
-      )
+      local terminal = start_terminal(workspace, session_index)
 
       table.insert(workspace.terminals, terminal)
     end
@@ -404,11 +382,28 @@ local function zoom_config()
   }
 end
 
+local function terminal_is_open(terminal)
+  return terminal and vim.api.nvim_buf_is_valid(terminal.buf) and vim.bo[terminal.buf].buftype == "terminal"
+end
+
+local function terminal_window(terminal, excluded)
+  local win = terminal.win
+  if win ~= excluded and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == terminal.buf then
+    return win
+  end
+  for _, other in ipairs(vim.fn.win_findbuf(terminal.buf)) do
+    if other ~= excluded and vim.api.nvim_win_is_valid(other) then return other end
+  end
+end
+
 local function unzoom(ws)
   if not ws or not ws.zoom then
     return
   end
   local saved = ws.zoom
+  local target = ws.terminals[saved.index]
+  local win = terminal_is_open(target) and terminal_window(target, saved.float)
+  if not win and vim.api.nvim_win_is_valid(saved.float) then return end
   ws.zoom = nil
   if not vim.api.nvim_tabpage_is_valid(ws.tab) then
     return
@@ -418,11 +413,100 @@ local function unzoom(ws)
     -- The grid still displays the terminal, so closing the float keeps it running.
     pcall(vim.api.nvim_win_close, saved.float, true)
   end
-  local target = ws.terminals[saved.index]
-  if target and vim.api.nvim_win_is_valid(target.win) then
-    pcall(vim.api.nvim_set_current_win, target.win)
-  end
+  if win then pcall(vim.api.nvim_set_current_win, win) end
   pcall(vim.cmd, "stopinsert")
+end
+
+local function focus_terminal(workspace, terminal)
+  unzoom(workspace)
+  local win = terminal_window(terminal)
+  if not win then return nil, "The grid session has no open window." end
+  local ok, err = pcall(vim.api.nvim_set_current_win, win)
+  if not ok then return nil, tostring(err) end
+  pcall(vim.cmd, "stopinsert")
+  return true
+end
+
+local function find_terminal(id)
+  for _, family in ipairs({ "Codex", "Claude" }) do
+    for _, workspace in ipairs(workspaces[family]) do
+      for _, terminal in ipairs(workspace.terminals) do
+        if terminal.buf == id and not workspace.closing and terminal_is_open(terminal) then
+          return workspace, terminal
+        end
+      end
+    end
+  end
+end
+
+function M.list()
+  local sessions = {}
+  local usage = require("config.ai_grid_usage")
+  for _, family in ipairs({ "Codex", "Claude" }) do
+    for _, workspace in ipairs(workspaces[family]) do
+      if not workspace.closing then
+        for _, terminal in ipairs(workspace.terminals) do
+          if terminal_is_open(terminal) then
+            local tokens, status = usage.get(terminal.buf)
+            sessions[#sessions + 1] = {
+              id = terminal.buf,
+              family = family,
+              root = workspace.root,
+              name = terminal.name,
+              kind = "grid",
+              grid = workspace.number,
+              index = terminal.index,
+              status = terminal.exit_status or status or "running",
+              usage_kind = family == "Codex" and "total" or nil,
+              tokens = tokens,
+            }
+          end
+        end
+      end
+    end
+  end
+  return sessions
+end
+
+function M.focus(id)
+  local workspace, terminal = find_terminal(id)
+  if not terminal then return nil, "The grid session is no longer open." end
+  return focus_terminal(workspace, terminal)
+end
+
+function M.rename(id, name)
+  local workspace, terminal = find_terminal(id)
+  if not terminal then return nil, "The grid session is no longer open." end
+  if type(name) ~= "string" or vim.trim(name) == "" or name:find("[%c]") then
+    return nil, "Enter a session name on one line."
+  end
+
+  terminal.name = vim.trim(name)
+  for _, win in ipairs(vim.fn.win_findbuf(terminal.buf)) do
+    if vim.api.nvim_win_is_valid(win) then
+      set_winbar(win, terminal, workspace.zoom and workspace.zoom.float == win)
+    end
+  end
+  return true
+end
+
+function M.close(id)
+  local workspace, terminal = find_terminal(id)
+  if not terminal then return nil, "The grid session is no longer open." end
+  -- Wiping the selected terminal stops its process and removes its views.
+  local ok, err = pcall(vim.api.nvim_buf_delete, terminal.buf, { force = true })
+  if not ok then return nil, tostring(err) end
+  if workspace.zoom and workspace.zoom.index == terminal.index then workspace.zoom = nil end
+  for _, other in ipairs(workspace.terminals) do
+    if terminal_is_open(other) then return true end
+  end
+  if vim.api.nvim_tabpage_is_valid(workspace.tab) then
+    local tab = vim.t[workspace.tab]
+    tab.ai_workspace, tab.ai_family, tab.ai_project_root = nil, nil, nil
+  end
+  remove_workspace_record(workspace.family, workspace)
+  vim.cmd("redrawtabline")
+  return true
 end
 
 local function select_session(family, index, maximize)
@@ -433,17 +517,22 @@ local function select_session(family, index, maximize)
   end
 
   local target = ws.terminals[index]
-  if not target or not vim.api.nvim_win_is_valid(target.win) or not vim.api.nvim_buf_is_valid(target.buf) then
+  if not terminal_is_open(target) then
     vim.notify(family .. " session " .. index .. " is not open in that workspace.", vim.log.levels.WARN)
     return
   end
 
-  -- Close the previous enlarged view before focusing another session.
-  unzoom(ws)
-  vim.api.nvim_set_current_tabpage(ws.tab)
-  vim.api.nvim_set_current_win(target.win)
+  local focused, err = focus_terminal(ws, target)
+  if not focused then
+    vim.notify(err, vim.log.levels.WARN)
+    return
+  end
 
   if maximize then
+    if ws.zoom then
+      vim.notify("The enlarged session has no grid window to return to.", vim.log.levels.WARN)
+      return
+    end
     local ok, float_or_error = pcall(vim.api.nvim_open_win, target.buf, true, zoom_config())
     if not ok then
       vim.notify("Could not maximize " .. family .. " session: " .. tostring(float_or_error), vim.log.levels.ERROR)
@@ -454,7 +543,7 @@ local function select_session(family, index, maximize)
     vim.wo[float].number = false
     vim.wo[float].relativenumber = false
     vim.wo[float].signcolumn = "no"
-    vim.wo[float].winbar = string.format(" %s %d/%d (maximized) | :UC to restore ", family, index, #ws.terminals)
+    set_winbar(float, target, true)
   end
 
   -- Stay in normal mode for navigation commands; press i to enter terminal input.

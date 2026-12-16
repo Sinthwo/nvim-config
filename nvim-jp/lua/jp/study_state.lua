@@ -136,7 +136,19 @@ local function publish(path, data)
   if bytes == #payload then synced, sync_err = uv.fs_fsync(fd) end
   local closed, close_err = uv.fs_close(fd)
   local ok
-  if synced and closed then ok, err = uv.fs_rename(temp, path) end
+  if synced and closed then
+    local code
+    ok, err, code = uv.fs_rename(temp, path)
+    if vim.fn.has('win32') == 1 then
+      -- A short-lived file handle can block replacement on Windows.
+      -- Keep the lock and the synced temp file throughout the retry.
+      for _, delay in ipairs({ 10, 20, 40, 80 }) do
+        if ok or (code ~= 'EPERM' and code ~= 'EACCES' and code ~= 'EBUSY') then break end
+        uv.sleep(delay)
+        ok, err, code = uv.fs_rename(temp, path)
+      end
+    end
+  end
   if ok then return true end
   uv.fs_unlink(temp)
   return nil, err or write_err or sync_err or close_err or 'Incomplete write'

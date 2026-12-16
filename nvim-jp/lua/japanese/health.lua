@@ -45,8 +45,18 @@ function M.check()
 
   if vim.g.jp_lazy_configured then
     h.ok('Optional Markdown plugin manager configured')
+    local missing = {}
+    for _, name in ipairs({ 'tree-sitter', 'curl', 'tar' }) do
+      if vim.fn.executable(name) ~= 1 then missing[#missing + 1] = name end
+    end
+    if #missing > 0 then
+      h.info('Markdown parser tools missing from PATH: ' .. table.concat(missing, ', ')
+        .. '. See docs/MARKDOWN-OBSIDIAN.md before running :JPMarkdownParsers.')
+    end
+  elseif vim.fn.executable('git') == 1 then
+    h.info('Run :JPMarkdownInstall to add optional Markdown plugins.')
   else
-    h.info('Optional Markdown plugins: run :JPMarkdownInstall if you want them.')
+    h.info('Optional Markdown plugins need Git. Install Git and reopen your terminal before running :JPMarkdownInstall.')
   end
   if require('jp.settings').root() then
     h.ok('Optional Japanese notes directory available')
@@ -58,7 +68,7 @@ function M.check()
     if vim.fn.executable('curl') == 1 or vim.fn.executable('curl.exe') == 1 then
       h.info('AnkiConnect configured. Use :JapaneseAnkiCheck to verify the connection and mapped fields.')
     else
-      h.warn('AnkiConnect needs curl on PATH.')
+      h.warn('AnkiConnect needs curl on PATH.', { 'Make curl available on PATH, reopen your terminal, and run :JapaneseAnkiCheck.' })
     end
   else
     h.info('AnkiConnect is optional. Local cards work through :JapaneseFlashcards.')

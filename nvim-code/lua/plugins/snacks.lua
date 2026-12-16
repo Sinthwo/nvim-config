@@ -1,20 +1,3 @@
-local function run_ai(command, title)
-  return function()
-    if vim.fn.executable(command) ~= 1 then
-      vim.notify(
-        command .. " was not found in PATH.",
-        vim.log.levels.ERROR,
-        { title = title }
-      )
-      return
-    end
-
-    Snacks.terminal(command, {
-      cwd = require("config.project").root(),
-    })
-  end
-end
-
 return {
   {
     "folke/snacks.nvim",
@@ -101,8 +84,8 @@ return {
         end,
         desc = "Toggle terminal",
       },
-      { "<leader>ac", run_ai("codex", "Codex"), desc = "Open Codex" },
-      { "<leader>aC", run_ai("claude", "Claude Code"), desc = "Open Claude Code" },
+      { "<leader>ac", "<cmd>CodexPrompt<CR>", desc = "Open Codex panel" },
+      { "<leader>aC", "<cmd>ClaudePrompt<CR>", desc = "Open Claude panel" },
       {
         "<leader>tf",
         function()

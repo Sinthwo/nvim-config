@@ -19,14 +19,14 @@ local markers = {
   ".obsidian",
 }
 
-function M.root(bufnr)
+function M.root(bufnr, fallback)
   bufnr = bufnr or 0
 
   local name = vim.api.nvim_buf_get_name(bufnr)
-  local start = name ~= "" and vim.fs.dirname(name) or vim.fn.getcwd()
+  local start = name ~= "" and vim.fs.dirname(name) or fallback or vim.fn.getcwd()
   local root = vim.fs.root(start, markers)
 
-  return root or vim.fn.getcwd()
+  return root or fallback or vim.fn.getcwd()
 end
 
 function M.label()

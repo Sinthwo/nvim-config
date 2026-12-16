@@ -39,17 +39,26 @@ function M.track(buf, session, index)
     for line in bytes:sub(1, complete):gmatch('[^\n]+') do
       local ok, event = pcall(vim.json.decode, line)
       if ok and type(event) == 'table' then
-        if event.event == 'complete' and event.clear_usage == true then entry.tokens = nil
-        elseif event.event == 'usage' and event.kind == 'total' and type(event.tokens) == 'number' and event.tokens >= 0 then entry.tokens = event.tokens end
+        if event.event == 'complete' then
+          entry.status = 'finished'
+          if event.clear_usage == true then entry.tokens = nil end
+        elseif event.event == 'usage' and event.kind == 'total' and type(event.tokens) == 'number' and event.tokens >= 0 then
+          entry.tokens = event.tokens
+        end
       end
     end
     vim.cmd('redrawstatus')
   end))
 end
 
+function M.get(buf)
+  local entry = entries[buf]
+  if entry then return entry.tokens, entry.status end
+end
+
 function M.status(buf)
   local entry = entries[buf]
   if not entry then return '' end
-  return 'Codex ' .. entry.index .. ' total ' .. (entry.tokens and tostring(entry.tokens) or '—')
+  return 'Codex ' .. entry.index .. ' session total ' .. (entry.tokens and tostring(entry.tokens) or '—')
 end
 return M
