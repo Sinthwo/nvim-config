@@ -190,17 +190,25 @@ or `Space u D` to open it again. Press `x` on the dashboard or run
 | `l` / `c` | Manage plugins / find a configuration file |
 | `t` / `q` | Open the terminal panel / quit Neovim |
 | `x` | Close the dashboard without quitting |
-| `d` | Open the project TODO list |
+| `d` | Browse TODO boards |
 
 `Space u n` or `:Notifications` opens notification history. `Space u d`,
 `Space u N`, and `:NotifyDismiss` dismiss visible notifications.
 
-The project TODO manager opens with `Space t d` or `:TodoList`. Search tasks by
-typing, choose **Add a new task** to create one, and press Enter on a task to
-mark it done, edit it, set its priority, or delete it. Delete asks for
-confirmation. Lists are stored locally in the coding profile's state directory,
-separate from the project's files. This manager is separate from `Space f t`,
-which finds TODO comments in code.
+The TODO manager keeps project Kanban boards in the coding profile's local
+state directory under `todo`, outside project folders. Run `:CTodo` (or type
+`:C-Todo`) from a project and enter its name to create a board for that project
+folder. It starts with To do, In progress, and Done columns. Run `:ToDo`, type
+`:todo`, or press `Space t d` to open the board for the current folder; when no
+board matches, the board list opens. The dashboard's `d` or `:TodoBoards`
+always opens the list of boards.
+
+On a board, `a` adds a card; `Tab` / `Shift+Tab` selects a column, `j` / `k`
+move between rows, and `h` / `l` move the selected card between columns.
+Enter opens card actions, including editing, priority, and deletion. Delete asks
+for confirmation. `q` closes the board. `Space f t` continues to find TODO
+comments in code. The TODO state directory is separate from configuration
+backups; back it up separately to move boards to another computer.
 
 ## Editing and shortcuts
 

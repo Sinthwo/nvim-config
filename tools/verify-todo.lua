@@ -17,22 +17,39 @@ saved.tasks[1].done = true
 assert(store.save(scope, saved, saved_token))
 local ok, message = store.save(scope, list, saved_token)
 assert(not ok and message:find("changed elsewhere", 1, true), "stale write must be rejected")
-local picker_config
-local old_schedule, old_input, old_select = vim.schedule, vim.ui.input, vim.ui.select
-vim.schedule = function(fn) fn() end
-package.loaded.snacks = { picker = { pick = function(opts) picker_config = opts end } }
+local old_input = vim.ui.input
 vim.ui.input = function(_, cb) cb("Second task") end
 local manager = require("config.todo")
+local data, version = store.load(scope)
+data.name, data.root = "Sample", vim.fs.normalize(root)
+assert(store.save(scope, data, version))
+assert(#store.list() == 1, "board should appear in collection")
+vim.o.columns, vim.o.lines = 120, 40
 manager.open(scope, "Sample")
-picker_config.confirm({ close = function() end }, picker_config.items[1])
-assert(#assert(store.load(scope)).tasks == 2, "picker should add a task")
-vim.ui.select = function(_, _, cb) cb("Mark done") end
-local row
-for _, item in ipairs(picker_config.items) do if item.task and item.task.title == "Second task" then row = item end end
-assert(row, "new task must appear in picker")
-picker_config.confirm({ close = function() end }, row)
-assert(assert(store.load(scope)).tasks[2].done, "picker should mark task done")
-vim.schedule, vim.ui.input, vim.ui.select = old_schedule, old_input, old_select
+local board = vim.api.nvim_get_current_buf()
+local heading = vim.api.nvim_buf_get_lines(board, 0, 1, false)[1]
+assert(heading:find("TO DO", 1, true) and heading:find("IN PROGRESS", 1, true) and heading:find("DONE", 1, true), "three board columns should appear")
+vim.api.nvim_feedkeys("a", "xt", false)
+assert(#assert(store.load(scope)).tasks == 2, "board should add a task")
+vim.api.nvim_feedkeys("l", "xt", false)
+assert(assert(store.load(scope)).tasks[2].status == "doing", "board should move task to in progress")
+vim.api.nvim_feedkeys("q", "xt", false)
+assert(not vim.api.nvim_buf_is_valid(board), "board should close")
+vim.ui.input = old_input
+local previous_dir = vim.fn.getcwd()
+vim.api.nvim_set_current_dir(root)
+local original_open, opened_scope = manager.open
+manager.open = function(value) opened_scope = value end
+manager.current()
+assert(opened_scope == scope, "the current folder must select its board")
+manager.open = original_open
+vim.api.nvim_set_current_dir(previous_dir)
+local original_create, creates = manager.create, 0
+manager.create = function() creates = creates + 1 end
+manager.setup()
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(":C-Todo<CR>", true, false, true), "xt", false)
+assert(creates == 1, ":C-Todo should invoke board creation")
+manager.create = original_create
 local state = vim.fn.stdpath("state")
 assert(vim.fs.normalize(state):find(vim.fs.normalize(root), 1, true) == 1, "test state must stay in temp directory")
 local dir = vim.fs.joinpath(state, "todo")

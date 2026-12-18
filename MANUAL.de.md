@@ -146,7 +146,7 @@ WezTerm wieder öffnen.
 
 Das Snacks-Dashboard erscheint beim Start ohne Datei. Mit `:Dashboard` oder `Space u D` öffnest du es erneut. Mit `x` oder `:DashboardClose` schließt du das aktive Dashboard und öffnest einen leeren Puffer.
 
-Mit `Space t d` oder `:TodoList` öffnest du die lokal gespeicherte Aufgabenliste des Projekts. Im Dashboard öffnet `d` die Liste; `Space f t` sucht weiterhin TODO-Kommentare im Code.
+Mit `:CTodo` erstellst du ein lokales Kanban-Board für das aktuelle Projekt. `Space t d` oder `:ToDo` öffnet es; im Dashboard zeigt `d` alle Boards. Mit `a` fügst du Aufgaben hinzu, mit Tab wählst du die Spalte, mit `h` / `l` verschiebst du Aufgaben. `Space f t` sucht weiterhin TODO-Kommentare im Code.
 
 | Dashboard-Taste | Aktion |
 | --- | --- |

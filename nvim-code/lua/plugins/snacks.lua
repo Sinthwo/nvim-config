@@ -32,7 +32,7 @@ return {
               require("fzf-lua").files({ cwd = vim.fn.stdpath("config") })
             end },
             { icon = "T", key = "t", desc = "Terminal", action = ":TerminalPanel" },
-            { icon = "D", key = "d", desc = "Project TODOs", action = ":TodoList" },
+            { icon = "D", key = "d", desc = "TODO boards", action = ":TodoBoards" },
             { icon = "X", key = "x", desc = "Close dashboard", action = ":DashboardClose" },
             { icon = "Q", key = "q", desc = "Quit", action = ":qa" },
           },

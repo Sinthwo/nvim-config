@@ -10,15 +10,50 @@ end
 
 local function valid(record, scope)
   if type(record) ~= "table" or record.version ~= 1 or record.scope ~= scope or not vim.islist(record.tasks) then return false end
+  if record.name ~= nil and (type(record.name) ~= "string" or record.name == "") then return false end
+  if record.root ~= nil and (type(record.root) ~= "string" or record.root == "") then return false end
   local ids = {}
   for _, task in ipairs(record.tasks) do
     if type(task) ~= "table" or type(task.id) ~= "string" or task.id == "" or ids[task.id]
       or type(task.title) ~= "string" or task.title == "" or task.title:find("[\r\n]")
       or type(task.done) ~= "boolean" or not ({ low = true, normal = true, high = true })[task.priority]
+      or (task.status ~= nil and not ({ todo = true, doing = true, done = true })[task.status])
       or type(task.created) ~= "number" then return false end
     ids[task.id] = true
   end
   return true
+end
+
+function M.directory()
+  return location("unused")
+end
+
+function M.list()
+  local dir = M.directory()
+  local scan, err, code = uv.fs_scandir(dir)
+  if not scan then return {}, code ~= "ENOENT" and err or nil end
+  local records = {}
+  while true do
+    local name, kind = uv.fs_scandir_next(scan)
+    if not name then break end
+    if (kind == "file" or kind == nil) and name:match("^[0-9a-f]+%.json$") then
+      local path = vim.fs.joinpath(dir, name)
+      local stat = uv.fs_stat(path)
+      if stat and stat.type == "file" and stat.size <= limit then
+        local fd = uv.fs_open(path, "r", 0)
+        if fd then
+          local payload = uv.fs_read(fd, stat.size, 0)
+          uv.fs_close(fd)
+          local ok, record = pcall(vim.json.decode, payload or "")
+          if ok and type(record) == "table" and type(record.scope) == "string"
+            and vim.fn.sha256(record.scope) .. ".json" == name and valid(record, record.scope)
+            and record.root and record.name then records[#records + 1] = record end
+        end
+      end
+    end
+  end
+  table.sort(records, function(a, b) return a.name:lower() < b.name:lower() end)
+  return records
 end
 
 function M.load(scope)

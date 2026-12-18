@@ -1,115 +1,194 @@
 local M = {}
 local store = require("config.todo_store")
+local paths = require("config.workspace_store")
+local states = { "todo", "doing", "done" }
 
-local function notify(message, level)
-  vim.notify(message, level or vim.log.levels.WARN, { title = "TODO" })
-end
-
-local function edit(scope, operation)
-  local record, token, err = store.load(scope)
-  if not record then notify(err); return false end
-  local changed, message = operation(record.tasks)
-  if not changed then if message then notify(message) end; return false end
-  local ok, save_err = store.save(scope, record, token)
-  if not ok then notify(save_err); return false end
-  return true
-end
-
-local function text_prompt(prompt, default, callback)
+local function notify(message) vim.notify(tostring(message), vim.log.levels.WARN, { title = "TODO" }) end
+local function scope_for(root) return "project:" .. paths.key(root) end
+local function title_prompt(prompt, default, cb)
   vim.ui.input({ prompt = prompt, default = default }, function(value)
-    if value == nil then return end
+    if not value then return end
     value = vim.trim(value)
-    if value == "" or value:find("[\r\n]") then notify("Enter a single-line task title."); return end
-    callback(value)
+    if value == "" or value:find("[\r\n]") then notify("Enter a single-line name."); return end
+    cb(value)
   end)
 end
 
-local function find(tasks, id)
-  for index, task in ipairs(tasks) do if task.id == id then return task, index end end
+local function current_dir()
+  local buf = vim.api.nvim_get_current_buf()
+  local name = vim.api.nvim_buf_get_name(buf)
+  if vim.bo[buf].buftype == "" and name ~= "" then
+    return paths.normalize(vim.fs.dirname(name)) or paths.normalize(vim.fn.getcwd())
+  end
+  return paths.normalize(vim.fn.getcwd())
 end
 
-function M.project()
-  local root = require("config.project").root()
-  root = require("config.workspace_store").normalize(root) or vim.fs.normalize(root)
-  M.open("project:" .. require("config.workspace_store").key(root), vim.fs.basename(root))
+local function matches(root, dir)
+  root, dir = paths.key(root):gsub("/$", ""), paths.key(dir)
+  return dir == root or dir:sub(1, #root + 1) == root .. "/"
+end
+
+function M.current()
+  local dir = current_dir()
+  if not dir then notify("Current project folder is not available."); return end
+  local boards, err = store.list()
+  if err then notify(err); return end
+  local best
+  for _, board in ipairs(boards) do
+    if matches(board.root, dir) and (not best or #board.root > #best.root) then best = board end
+  end
+  if best then M.open(best.scope, best.name) else M.boards() end
+end
+
+function M.create()
+  local root = current_dir()
+  if not root then notify("Current project folder is not available."); return end
+  -- Prefer the detected project root when invoked from a nested source file.
+  root = paths.normalize(require("config.project").root()) or root
+  local scope = scope_for(root)
+  local record, token, err = store.load(scope)
+  if not record then notify(err); return end
+  if record.name then notify("A board already exists for this project. Use :ToDo to open it."); return end
+  title_prompt("Project name: ", vim.fs.basename(root), function(name)
+    record.name, record.root = name, root
+    local ok, save_err = store.save(scope, record, token)
+    if not ok then notify(save_err); return end
+    M.open(scope, name)
+  end)
+end
+
+function M.boards()
+  local boards, err = store.list()
+  if err then notify(err); return end
+  local items = { { name = "Create board for current project", create = true } }
+  for _, board in ipairs(boards) do items[#items + 1] = board end
+  vim.ui.select(items, { prompt = "TODO boards · " .. store.directory(), format_item = function(item)
+    return item.create and item.name or (item.name .. "  —  " .. item.root)
+  end }, function(item)
+    if not item then return end
+    if item.create then M.create() else M.open(item.scope, item.name) end
+  end)
+end
+
+function M.open(scope, name)
+  local record, _, err = store.load(scope)
+  if not record then notify(err); return end
+  local width = math.min(120, vim.o.columns - 4)
+  local height = math.min(28, vim.o.lines - 4)
+  if width < 48 or height < 8 then notify("Enlarge the terminal to open the Kanban board."); return end
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  local win = vim.api.nvim_open_win(buf, true, { relative = "editor", style = "minimal", border = "rounded",
+    width = width, height = height, row = math.floor((vim.o.lines - height) / 2) - 1,
+    col = math.floor((vim.o.columns - width) / 2), title = " TODO · " .. name .. " ", title_pos = "center" })
+  local cell = math.floor((width - 4) / 3)
+  local columns = {}
+  local function pad(text)
+    local out = ""
+    for _, ch in ipairs(vim.fn.split(text, '\\zs')) do
+      if vim.fn.strdisplaywidth(out .. ch) > cell - 1 then break end
+      out = out .. ch
+    end
+    return out .. string.rep(" ", math.max(0, cell - vim.fn.strdisplaywidth(out)))
+  end
+  local function redraw()
+    if not vim.api.nvim_win_is_valid(win) then return end
+    local updated, _, load_err = store.load(scope)
+    if not updated then notify(load_err); return end
+    record = updated
+    columns = { {}, {}, {} }
+    for _, task in ipairs(record.tasks) do
+      local status = task.status or (task.done and "done" or "todo")
+      for i, state in ipairs(states) do if status == state then table.insert(columns[i], task) end end
+    end
+    local lines = { pad("TO DO") .. "│" .. pad("IN PROGRESS") .. "│" .. pad("DONE"), string.rep("─", width - 2) }
+    local count = math.max(#columns[1], #columns[2], #columns[3], 1)
+    for row = 1, count do
+      local cells = {}
+      for col = 1, 3 do
+        local task = columns[col][row]
+        cells[col] = pad(task and ((task.priority == "high" and "! " or "• ") .. task.title) or "")
+      end
+      lines[#lines + 1] = table.concat(cells, "│")
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "a add · Tab column · Enter actions · h/l move · q close"
+    vim.bo[buf].modifiable = true
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].modifiable = false
+    vim.bo[buf].modified = false
+  end
+  local function selected()
+    local pos = vim.api.nvim_win_get_cursor(win)
+    local line = vim.api.nvim_buf_get_lines(buf, pos[1] - 1, pos[1], false)[1] or ""
+    local screen_col = vim.fn.strdisplaywidth(line:sub(1, pos[2]))
+    local col = math.min(3, math.floor(screen_col / (cell + 1)) + 1)
+    return columns[col] and columns[col][pos[1] - 2], col
+  end
+  local function update(id, fn)
+    local data, token, e = store.load(scope)
+    if not data then notify(e); return end
+    for i, task in ipairs(data.tasks) do
+      if task.id == id then
+        fn(task, data.tasks, i)
+        local ok, save_err = store.save(scope, data, token)
+        if not ok then notify(save_err) end
+        redraw(); return
+      end
+    end
+    notify("Task no longer exists."); redraw()
+  end
+  local function map(key, fn) vim.keymap.set("n", key, fn, { buffer = buf, silent = true }) end
+  map("q", function() if vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end end)
+  map("a", function() title_prompt("New task: ", "", function(title)
+    local data, token, e = store.load(scope)
+    if not data then notify(e); return end
+    data.tasks[#data.tasks + 1] = { id = vim.fn.sha256(title .. tostring(vim.uv.hrtime()) .. tostring(math.random())),
+      title = title, done = false, status = "todo", priority = "normal", created = os.time() }
+    local ok, save_err = store.save(scope, data, token)
+    if not ok then notify(save_err) end
+    redraw()
+  end) end)
+  local function move(delta)
+    local task, col = selected()
+    if not task then return end
+    local target = math.max(1, math.min(3, col + delta))
+    update(task.id, function(item) item.status = states[target]; item.done = target == 3 end)
+  end
+  map("h", function() move(-1) end)
+  map("l", function() move(1) end)
+  local function change_column(delta)
+    local pos = vim.api.nvim_win_get_cursor(win)
+    local _, col = selected()
+    local target = ((col - 1 + delta) % 3) + 1
+    local bytecol = vim.fn.virtcol2col(win, pos[1], (target - 1) * (cell + 1) + 1)
+    vim.api.nvim_win_set_cursor(win, { pos[1], math.max(0, bytecol - 1) })
+  end
+  map("<Tab>", function() change_column(1) end)
+  map("<S-Tab>", function() change_column(-1) end)
+  map("<CR>", function()
+    local task = selected()
+    if not task then return end
+    vim.ui.select({ "Move to To do", "Move to In progress", "Move to Done", "Edit title", "Set priority", "Delete", "Cancel" }, { prompt = task.title }, function(choice)
+      local dest = ({ ["Move to To do"] = "todo", ["Move to In progress"] = "doing", ["Move to Done"] = "done" })[choice]
+      if dest then update(task.id, function(item) item.status = dest; item.done = dest == "done" end)
+      elseif choice == "Edit title" then title_prompt("Task title: ", task.title, function(value) update(task.id, function(item) item.title = value end) end)
+      elseif choice == "Set priority" then vim.ui.select({ "high", "normal", "low" }, { prompt = "Priority" }, function(value) if value then update(task.id, function(item) item.priority = value end) end end)
+      elseif choice == "Delete" then vim.ui.select({ "Cancel", "Delete task" }, { prompt = "Delete " .. task.title .. "?" }, function(value) if value == "Delete task" then update(task.id, function(_, list, index) table.remove(list, index) end) end end) end
+    end)
+  end)
+  redraw()
+  vim.api.nvim_win_set_cursor(win, { 3, 0 })
 end
 
 function M.setup()
-  vim.api.nvim_create_user_command("TodoList", function() M.project() end, { desc = "Open project TODO list" })
-  vim.keymap.set("n", "<leader>td", M.project, { desc = "Project TODO list" })
-end
-
-function M.open(scope, label)
-  local record, _, err = store.load(scope)
-  if not record then notify(err); return end
-  local rows = { { text = "Add a new task", kind = "add", idx = 1 } }
-  local tasks = vim.deepcopy(record.tasks)
-  local order = { high = 1, normal = 2, low = 3 }
-  table.sort(tasks, function(a, b)
-    if a.done ~= b.done then return not a.done end
-    if a.priority ~= b.priority then return order[a.priority] < order[b.priority] end
-    return a.created < b.created
-  end)
-  for _, task in ipairs(tasks) do
-    rows[#rows + 1] = { text = task.title .. " " .. task.priority, task = task, idx = #rows + 1 }
-  end
-  local function refresh() M.open(scope, label) end
-  local function choose(row)
-    if not row then return end
-    if row.kind == "add" then
-      text_prompt("New task: ", "", function(title)
-        edit(scope, function(list)
-          list[#list + 1] = { id = vim.fn.sha256(title .. tostring(vim.uv.hrtime()) .. tostring(math.random())),
-            title = title, done = false, priority = "normal", created = os.time() }
-          return true
-        end)
-        refresh()
-      end)
-      return
-    end
-    local id = row.task.id
-    vim.ui.select({ row.task.done and "Mark open" or "Mark done", "Edit title", "Set priority", "Delete", "Cancel" },
-      { prompt = row.task.title }, function(action)
-        if not action or action == "Cancel" then refresh(); return end
-        local function update(fn)
-          edit(scope, function(list)
-            local task, index = find(list, id)
-            if not task then return false, "Task no longer exists." end
-            fn(task, list, index)
-            return true
-          end)
-          refresh()
-        end
-        if action == "Mark open" or action == "Mark done" then
-          update(function(task) task.done = action == "Mark done" end)
-        elseif action == "Edit title" then
-          text_prompt("Task title: ", row.task.title, function(title) update(function(task) task.title = title end) end)
-        elseif action == "Set priority" then
-          vim.ui.select({ "high", "normal", "low" }, { prompt = "Priority" }, function(priority)
-            if priority then update(function(task) task.priority = priority end) else refresh() end
-          end)
-        elseif action == "Delete" then
-          vim.ui.select({ "Cancel", "Delete task" }, { prompt = "Delete: " .. row.task.title .. "?" }, function(answer)
-            if answer == "Delete task" then update(function(_, list, index) table.remove(list, index) end) else refresh() end
-          end)
-        end
-      end)
-  end
-  local ok, snacks = pcall(require, "snacks")
-  if not ok or not snacks.picker then notify("The TODO manager requires Snacks picker."); return end
-  snacks.picker.pick({
-    source = "todo_manager", title = "TODO · " .. label, items = rows, focus = "input", show_empty = true,
-    layout = { preview = false, layout = { box = "vertical", width = 0.65, height = 0.65, border = "rounded",
-      title = "{title}", title_pos = "center", { win = "input", height = 1, border = "bottom" }, { win = "list" } } },
-    matcher = { sort_empty = false }, sort = { fields = { "score:desc", "idx" } },
-    format = function(row)
-      if row.kind == "add" then return { { "  +  Add a new task", "Special" } } end
-      local task = row.task
-      return { { task.done and "  [x] " or "  [ ] ", task.done and "Comment" or "Special" },
-        { task.title, task.done and "Comment" or "Normal" }, { "  " .. task.priority, "Comment" } }
-    end,
-    confirm = function(picker, row) picker:close(); vim.schedule(function() choose(row) end) end,
-  })
+  vim.api.nvim_create_user_command("ToDo", M.current, { desc = "Open current project TODO board" })
+  vim.api.nvim_create_user_command("TodoList", M.current, { desc = "Open current project TODO board" })
+  vim.api.nvim_create_user_command("TodoBoards", M.boards, { desc = "Browse TODO boards" })
+  vim.api.nvim_create_user_command("CTodo", M.create, { desc = "Create project TODO board" })
+  vim.cmd([[cnoreabbrev <expr> Todo getcmdtype() == ':' && getcmdline() ==# 'C-Todo' ? "\<C-U>CTodo" : 'Todo']])
+  vim.cmd([[cnoreabbrev <expr> todo getcmdtype() == ':' && getcmdline() ==# 'todo' ? 'ToDo' : 'todo']])
+  vim.keymap.set("n", "<leader>td", M.current, { desc = "Project TODO board" })
 end
 
 return M
