@@ -203,6 +203,10 @@ folder. It starts with To do, In progress, and Done columns. Run `:ToDo`, type
 board matches, the board list opens. The dashboard's `d` or `:TodoBoards`
 always opens the list of boards.
 
+Board filenames start with the project name and end with a short identifier so
+projects with the same name have separate files. Older ID-only filenames are
+updated the next time the board is saved.
+
 Each colored column header shows its card count, and each card shows its
 priority. On a board, `a` adds a card, `Tab` / `Shift+Tab` selects a column,
 `j` / `k` move between rows, and `h` / `l` move the highlighted card between
