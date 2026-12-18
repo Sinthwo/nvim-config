@@ -154,7 +154,7 @@ Entrée ouvre la liste des étapes d’une carte. Utilisez `a` pour ajouter une 
 | `f` / `g` / `r` | Chercher un fichier / chercher du texte / ouvrir un fichier récent |
 | `e` / `n` | Ouvrir l’explorateur / créer un fichier |
 | `l` / `c` | Gérer les plugins / chercher un fichier de configuration |
-| `t` / `q` | Ouvrir le panneau terminal / quitter Neovim |
+| `t` / `Shift+Q` | Ouvrir le panneau terminal / quitter Neovim |
 
 `Space u n` ou `:Notifications` ouvre l’historique des notifications. `Space u d`, `Space u N` et `:NotifyDismiss` masquent les notifications visibles.
 

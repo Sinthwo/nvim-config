@@ -188,8 +188,8 @@ or `Space u D` to open it again. Press `x` on the dashboard or run
 | `f` / `g` / `r` | Find a file / search text / open a recent file |
 | `e` / `n` | Open the explorer / create a file |
 | `l` / `c` | Manage plugins / find a configuration file |
-| `t` / `q` | Open the terminal panel / quit Neovim |
-| `x` | Close the dashboard without quitting |
+| `t` / `Shift+Q` | Open the terminal panel / quit Neovim |
+| `x` / `q` | Close the dashboard |
 | `d` | Browse TODO boards |
 
 `Space u n` or `:Notifications` opens notification history. `Space u d`,

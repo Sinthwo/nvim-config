@@ -1,3 +1,7 @@
+local function dashboard_action(key, desc, action)
+  return { icon = key, key = key, desc = desc, action = action }
+end
+
 return {
   {
     "folke/snacks.nvim",
@@ -22,19 +26,19 @@ return {
         preset = {
           header = "NEOVIM",
           keys = {
-            { icon = "F", key = "f", desc = "Find file", action = ":FzfLua files" },
-            { icon = "G", key = "g", desc = "Search text", action = ":FzfLua live_grep" },
-            { icon = "R", key = "r", desc = "Recent files", action = ":FzfLua oldfiles" },
-            { icon = "E", key = "e", desc = "File explorer", action = ":Neotree show left" },
-            { icon = "N", key = "n", desc = "New file", action = function() require("config.file_workflow").new() end },
-            { icon = "L", key = "l", desc = "Manage plugins", action = ":Lazy" },
-            { icon = "C", key = "c", desc = "Config files", action = function()
+            dashboard_action("f", "Find file", ":FzfLua files"),
+            dashboard_action("g", "Search text", ":FzfLua live_grep"),
+            dashboard_action("r", "Recent files", ":FzfLua oldfiles"),
+            dashboard_action("e", "File explorer", ":Neotree show left"),
+            dashboard_action("n", "New file", function() require("config.file_workflow").new() end),
+            dashboard_action("l", "Manage plugins", ":Lazy"),
+            dashboard_action("c", "Config files", function()
               require("fzf-lua").files({ cwd = vim.fn.stdpath("config") })
-            end },
-            { icon = "T", key = "t", desc = "Terminal", action = ":TerminalPanel" },
-            { icon = "D", key = "d", desc = "TODO boards", action = ":TodoBoards" },
-            { icon = "X", key = "x", desc = "Close dashboard", action = ":DashboardClose" },
-            { icon = "Q", key = "q", desc = "Quit", action = ":qa" },
+            end),
+            dashboard_action("t", "Terminal", ":TerminalPanel"),
+            dashboard_action("d", "TODO boards", ":TodoBoards"),
+            dashboard_action("x", "Close dashboard", ":DashboardClose"),
+            dashboard_action("Q", "Quit Neovim (Shift+Q)", ":qa"),
           },
         },
         sections = {

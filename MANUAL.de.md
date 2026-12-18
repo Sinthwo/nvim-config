@@ -155,7 +155,7 @@ Enter öffnet die Checkliste einer Karte. Mit `a` fügst du einen Schritt hinzu,
 | `f` / `g` / `r` | Datei suchen / Text suchen / zuletzt verwendete Datei öffnen |
 | `e` / `n` | Explorer öffnen / Datei erstellen |
 | `l` / `c` | Plugins verwalten / Konfigurationsdatei suchen |
-| `t` / `q` | Terminalpanel öffnen / Neovim beenden |
+| `t` / `Shift+Q` | Terminalpanel öffnen / Neovim beenden |
 
 `Space u n` oder `:Notifications` öffnet den Benachrichtigungsverlauf. `Space u d`, `Space u N` und `:NotifyDismiss` blenden sichtbare Benachrichtigungen aus.
 

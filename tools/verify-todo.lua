@@ -1,4 +1,5 @@
 -- nvim --headless -u NONE -i NONE -n -l tools/verify-todo.lua
+-- Pass the path to snacks.nvim to also exercise the dashboard mappings.
 vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/nvim-code")
 local store = require("config.todo_store")
 local scope = "project:sample"
@@ -144,6 +145,33 @@ manager.setup()
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(":C-Todo<CR>", true, false, true), "xt", false)
 assert(creates == 1, ":C-Todo should invoke board creation")
 manager.create = original_create
+if arg[1] then
+  vim.opt.runtimepath:prepend(arg[1])
+  local snacks = require("snacks")
+  local dashboard_opts = dofile("nvim-code/lua/plugins/snacks.lua")[1].opts.dashboard
+  dashboard_opts.sections = vim.tbl_filter(function(section) return section.section ~= "startup" end, dashboard_opts.sections)
+  snacks.setup({ dashboard = dashboard_opts })
+  vim.o.columns, vim.o.lines = 120, 40
+  local dashboard = snacks.dashboard.open({ win = 0 })
+  local text = table.concat(vim.api.nvim_buf_get_lines(dashboard.buf, 0, -1, false), "\n")
+  assert(text:match("d%s+TODO boards"), "the dashboard should label the lowercase TODO shortcut")
+  assert(text:match("Q%s+Quit Neovim"), "the quit shortcut should be distinctly uppercase")
+
+  vim.ui.select = function(items, _, cb) cb(items[2]) end
+  keys("d")
+  vim.ui.select = old_select
+  local opened_board = vim.api.nvim_get_current_buf()
+  assert(opened_board ~= dashboard.buf, "the displayed TODO key should open the board")
+  keys("<Tab><CR>")
+  assert(vim.api.nvim_get_current_buf() ~= opened_board, "Enter should open the checklist")
+  keys("q")
+  assert(vim.api.nvim_get_current_buf() == opened_board, "lowercase q should go back to the board")
+  keys("q")
+  assert(vim.api.nvim_get_current_buf() == dashboard.buf, "lowercase q should return to the dashboard")
+  keys("q")
+  assert(vim.api.nvim_get_current_buf() ~= dashboard.buf, "lowercase q should dismiss the dashboard")
+  print("PASS: dashboard labels and lowercase q through checklist, board, and dashboard")
+end
 vim.fn.writefile({ "invalid" }, file)
 local invalid, _, load_error = store.load(scope)
 assert(not invalid and load_error and vim.fn.readfile(file)[1] == "invalid", "invalid data must be preserved")

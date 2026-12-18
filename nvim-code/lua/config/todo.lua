@@ -131,8 +131,12 @@ function M.open(scope, name)
     record = data
     redraw(record)
   end
-  local function map(key, fn) vim.keymap.set("n", key, fn, { buffer = buf, silent = true }) end
-  map("q", function() if vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end end)
+  local function map(key, fn) vim.keymap.set("n", key, fn, { buffer = buf, nowait = true, silent = true }) end
+  local function close()
+    if api.nvim_win_is_valid(win) then api.nvim_win_close(win, true) end
+  end
+  map("q", close)
+  map("<Esc>", close)
   map("a", function() title_prompt("New task: ", "", function(title)
     local data, token, e = store.load(scope)
     if not data then notify(e); return end
