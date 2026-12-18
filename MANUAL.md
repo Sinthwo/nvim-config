@@ -190,9 +190,17 @@ or `Space u D` to open it again. Press `x` on the dashboard or run
 | `l` / `c` | Manage plugins / find a configuration file |
 | `t` / `q` | Open the terminal panel / quit Neovim |
 | `x` | Close the dashboard without quitting |
+| `d` | Open the project TODO list |
 
 `Space u n` or `:Notifications` opens notification history. `Space u d`,
 `Space u N`, and `:NotifyDismiss` dismiss visible notifications.
+
+The project TODO manager opens with `Space t d` or `:TodoList`. Search tasks by
+typing, choose **Add a new task** to create one, and press Enter on a task to
+mark it done, edit it, set its priority, or delete it. Delete asks for
+confirmation. Lists are stored locally in the coding profile's state directory,
+separate from the project's files. This manager is separate from `Space f t`,
+which finds TODO comments in code.
 
 ## Editing and shortcuts
 

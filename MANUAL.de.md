@@ -146,6 +146,8 @@ WezTerm wieder öffnen.
 
 Das Snacks-Dashboard erscheint beim Start ohne Datei. Mit `:Dashboard` oder `Space u D` öffnest du es erneut. Mit `x` oder `:DashboardClose` schließt du das aktive Dashboard und öffnest einen leeren Puffer.
 
+Mit `Space t d` oder `:TodoList` öffnest du die lokal gespeicherte Aufgabenliste des Projekts. Im Dashboard öffnet `d` die Liste; `Space f t` sucht weiterhin TODO-Kommentare im Code.
+
 | Dashboard-Taste | Aktion |
 | --- | --- |
 | `f` / `g` / `r` | Datei suchen / Text suchen / zuletzt verwendete Datei öffnen |

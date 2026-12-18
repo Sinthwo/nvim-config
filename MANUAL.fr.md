@@ -145,6 +145,8 @@ de sauvegarde, copiez le fichier `.wezterm.lua.backup-*` choisi vers
 
 Le tableau de bord Snacks s’affiche lorsque Neovim démarre sans fichier. Utilisez `:Dashboard` ou `Space u D` pour le rouvrir. Appuyez sur `x` ou utilisez `:DashboardClose` pour le fermer et ouvrir un tampon vide.
 
+`Space t d` ou `:TodoList` ouvre la liste de tâches locale du projet. Depuis le tableau de bord, utilisez `d` ; `Space f t` recherche toujours les commentaires TODO dans le code.
+
 | Touche du tableau de bord | Action |
 | --- | --- |
 | `f` / `g` / `r` | Chercher un fichier / chercher du texte / ouvrir un fichier récent |
