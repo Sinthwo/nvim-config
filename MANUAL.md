@@ -180,10 +180,8 @@ chosen `.wezterm.lua.backup-*` file to `$HOME\.wezterm.lua` and reopen WezTerm.
 ## Dashboard and notifications
 
 The Snacks dashboard opens when Neovim starts without a file. Use `:Dashboard`
-or `Space u D` to open it again. In WezTerm, the companion configuration displays
-the shark logo above the menu. Small windows and terminals without the logo
-integration use a text header. The image source is recorded in
-[image credits](nvim-code/backgrounds/CREDITS.md#dashboard-logo).
+or `Space u D` to open it again. Press `x` on the dashboard or run
+`:DashboardClose` while it is focused to close it and open an empty buffer.
 
 | Dashboard key | Action |
 | --- | --- |
@@ -191,6 +189,7 @@ integration use a text header. The image source is recorded in
 | `e` / `n` | Open the explorer / create a file |
 | `l` / `c` | Manage plugins / find a configuration file |
 | `t` / `q` | Open the terminal panel / quit Neovim |
+| `x` | Close the dashboard without quitting |
 
 `Space u n` or `:Notifications` opens notification history. `Space u d`,
 `Space u N`, and `:NotifyDismiss` dismiss visible notifications.
@@ -271,7 +270,8 @@ their tools are listed below:
 | PowerShell | PowerShell Editor Services | PowerShell, preferably version 7 |
 | Java | jdtls | JDK 21+ for the server, Python 3.9+ for its launcher |
 | Lua | Lua language server, StyLua | Mason-managed binaries |
-| JSON / YAML formatting | Prettier | Node.js/npm |
+| JSON | jsonls, Prettier | Node.js/npm |
+| YAML | yamlls, Prettier | Node.js/npm |
 | YAML / Azure Pipelines | yamlls, azure_pipelines_ls | Node.js/npm |
 | Bash / shell scripts | bashls, shfmt | Node.js/npm for the server; Bash for running scripts |
 | Terraform / HCL | terraformls, terraform_fmt | Terraform CLI for formatting and validation |
@@ -295,7 +295,7 @@ tools manually:
 
 ```vim
 :MasonInstall basedpyright ruff powershell-editor-services jdtls lua-language-server debugpy stylua prettier tree-sitter-cli
-:MasonInstall bash-language-server yaml-language-server terraform-ls azure-pipelines-language-server shfmt
+:MasonInstall bash-language-server json-lsp yaml-language-server terraform-ls azure-pipelines-language-server shfmt
 ```
 
 Restart Neovim after installing language servers. PowerShell Editor Services
@@ -320,6 +320,10 @@ Use `:checkhealth vim.lsp` to check servers and `:messages` to view startup erro
 
 Formatting is **manual**: press `Space c f`. Python uses Ruff, Lua uses StyLua,
 JSON/YAML use Prettier, Bash uses shfmt, and Terraform uses `terraform fmt`.
+JSON completion and diagnostics use `jsonls`; schema-aware suggestions depend on
+an associated JSON schema, such as a document's `$schema`. Terraform `.tf` and
+`.tfvars` completion uses `terraform-ls`; provider-specific suggestions depend on
+the project's available provider schemas. Use `Ctrl+Space` to request completion.
 Other languages use the attached language server's formatter when available.
 Files are not formatted automatically on save. Use `:ConformInfo` to check
 which formatter is available for the current file.
@@ -409,6 +413,18 @@ Additional Git tools use Snacks pickers and floating windows:
 and `:GitBlame` shows line blame. `GitRebaseStatus` displays information;
 use Neogit, LazyGit, or Git commands to perform a rebase. Scratch notes are
 stored locally.
+
+## Creating and saving files
+
+Press `Space f n`, run `:NewFile`, or choose **New file** on the dashboard.
+Enter a filename or path relative to the current project, then detect the type
+from its extension or search for a language. Choosing a language adds its usual
+extension when the name has none. The file is created on the first save.
+
+`Ctrl+S` saves a named file. For an unnamed buffer it asks for a path and a
+filetype; canceling leaves the buffer open. Closing a modified unnamed buffer
+offers save, discard, or cancel. Existing files are not silently overwritten;
+missing parent directories must be created before saving.
 
 ## Project workspaces
 
@@ -677,6 +693,31 @@ Use `:JapaneseStudyBackup` to export study progress and flashcards, and
 
 ## WezTerm and wallpapers
 
+### Classic terminal appearance
+
+The companion WezTerm configuration includes an optional classic preset with a
+dark background and the `PxPlus IBM VGA8` font. Install that font separately
+from [The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
+and restart WezTerm. If it is unavailable, the preset falls back to Consolas;
+WezTerm can use additional fallback fonts for Japanese and symbols.
+
+After installing the companion WezTerm configuration, set the Windows user
+environment variable in PowerShell, close all WezTerm windows, and reopen it:
+
+```powershell
+[Environment]::SetEnvironmentVariable('WEZTERM_APPEARANCE', 'classic', 'User')
+```
+
+The preset hides the Neovim wallpaper and uses Neovim's built-in `vim` color
+scheme in the coding profile. The environment variable affects coding-profile
+Neovim sessions started by other terminals as well. To return to the normal
+appearance, run the command
+below, then close and reopen WezTerm:
+
+```powershell
+[Environment]::SetEnvironmentVariable('WEZTERM_APPEARANCE', $null, 'User')
+```
+
 Sources for the included wallpapers are listed in
 [image credits](nvim-code/backgrounds/CREDITS.md).
 
@@ -795,7 +836,6 @@ after a plugin update. Reopen the file if highlighting has not attached yet.
 | `Ctrl+Tab` changes terminal tabs | Restart Neovim inside WezTerm; try `Space b n/p` and verify the companion config is loaded. |
 | Graphics rendering fails | Try `config.front_end = "OpenGL"` in your local WezTerm config. |
 | AI sessions fail | Check the CLI in PATH, use a whole count from 1 to 8, and enlarge the terminal for many splits. |
-| Dashboard logo is missing | Check the companion WezTerm config, `dashboard-logo.png`, and `wezterm_dashboard_logo.lua` in `stdpath("config")`. Small windows use a text header. |
 | AI focus or zoom command has no session | Open a workspace first, then choose a session number that exists. Use `:UC` to restore the grid. |
 | LazyGit does not open | Check `lazygit --version` in the terminal used to launch Neovim. |
 | AI underscore alias fails in a script | Use `Codex8`, `Claude8`, `CodexEnd`, or `ClaudeEnd`; underscore forms are interactive abbreviations. |

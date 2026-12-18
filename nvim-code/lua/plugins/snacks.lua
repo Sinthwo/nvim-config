@@ -10,7 +10,7 @@ return {
       terminal = { enabled = true },
       dashboard = {
         enabled = true,
-        -- Keep the menu below the logo, with each shortcut beside its label.
+        -- Keep each shortcut beside its label.
         width = 42,
         row = 1,
         formats = {
@@ -26,18 +26,18 @@ return {
             { icon = "G", key = "g", desc = "Search text", action = ":FzfLua live_grep" },
             { icon = "R", key = "r", desc = "Recent files", action = ":FzfLua oldfiles" },
             { icon = "E", key = "e", desc = "File explorer", action = ":Neotree show left" },
-            { icon = "N", key = "n", desc = "New file", action = ":ene | startinsert" },
+            { icon = "N", key = "n", desc = "New file", action = function() require("config.file_workflow").new() end },
             { icon = "L", key = "l", desc = "Manage plugins", action = ":Lazy" },
             { icon = "C", key = "c", desc = "Config files", action = function()
               require("fzf-lua").files({ cwd = vim.fn.stdpath("config") })
             end },
             { icon = "T", key = "t", desc = "Terminal", action = ":TerminalPanel" },
+            { icon = "X", key = "x", desc = "Close dashboard", action = ":DashboardClose" },
             { icon = "Q", key = "q", desc = "Quit", action = ":qa" },
           },
         },
         sections = {
-          -- Reserve logo space in WezTerm, or show a text header otherwise.
-          require("config.dashboard_logo").section,
+          { section = "header", padding = 1 },
           -- Keep actions close together on smaller terminals.
           { section = "keys", gap = 0, padding = 1 },
           {

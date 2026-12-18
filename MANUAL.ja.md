@@ -137,7 +137,7 @@ Neovim を起動して `:Lazy restore` を実行し、もう一度再起動す�
 
 ## ダッシュボードと通知
 
-ファイルを指定せずに Neovim を起動すると Snacks ダッシュボードが開きます。`:Dashboard` または `Space u D` で再度開けます。WezTerm では付属の設定がメニューの上にサメのロゴを表示します。小さいウィンドウやロゴ表示に対応していないターミナルでは、文字の見出しを使います。画像の出典は[クレジット](nvim-code/backgrounds/CREDITS.ja.md#ダッシュボードのロゴ)をご覧ください。
+ファイルを指定せずに Neovim を起動すると Snacks ダッシュボードが開きます。`:Dashboard` または `Space u D` で再度開けます。ダッシュボードで `x` または `:DashboardClose` を使うと、空のバッファに切り替わります。
 
 | ダッシュボードのキー | 操作 |
 | --- | --- |
@@ -157,6 +157,7 @@ Neovim には、移動とコマンド用のノーマルモード、文字入力�
 | キーまたはコマンド | 操作 |
 | --- | --- |
 | `Ctrl+S` | ノーマルモードまたは挿入モードで保存 |
+| `Space f n` / `:NewFile` | 名前とファイルタイプを選んで新規ファイルを作成 |
 | `:w` / `:q` / `:wq` | 保存 / ウィンドウを閉じる / 保存して閉じる |
 | `Esc` | ノーマルモードで検索結果の強調表示を消す |
 | `/text`、続いて `n` / `N` | 検索、次 / 前の一致箇所 |
@@ -567,7 +568,6 @@ git config user.email 'YOUR_GITHUB_NOREPLY_EMAIL'
 | `Ctrl+Tab` がターミナルタブを切り替える | WezTerm 内で Neovim を再起動し、`Space b n/p` と補助設定の読み込みを確認。 |
 | グラフィック表示の失敗 | ローカルの WezTerm 設定で `config.front_end = "OpenGL"` を試す。 |
 | AI セッションの失敗 | PATH 内の CLI、1 から 8 の整数を確認し、分割数が多い場合はターミナルを大きくする。 |
-| ダッシュボードのロゴがない | 付属の WezTerm 設定と、`stdpath("config")` 内の `dashboard-logo.png`、`wezterm_dashboard_logo.lua` を確認。小さいウィンドウでは文字の見出しを使用。 |
 | 選択・拡大する AI セッションがない | 先にワークスペースを開き、存在するセッション番号を選ぶ。`:UC` でグリッドに戻す。 |
 | LazyGit が開かない | Neovim を起動するターミナルで `lazygit --version` を確認。 |
 | スクリプトで AI のアンダースコア略記が失敗 | `Codex8`、`Claude8`、`CodexEnd`、`ClaudeEnd` を使う。アンダースコア付きは対話用の略記。 |

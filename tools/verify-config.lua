@@ -474,29 +474,11 @@ dashboard_vars.NVIM_DASHBOARD = "0"
 alternate_logo.events["update-right-status"](logo_window, logo_pane)
 eq(logo_overrides.background, nil, "Leaving dashboard removes its sole background override")
 
--- Dashboard headers and state signals fall back cleanly on small or other terminals.
+-- Startup clears a dashboard-logo signal left by an older configuration.
 fake = fake_vim()
 with_vim(fake, function()
-  fake.o = { lines = 40, columns = 120 }
   fake.env.WEZTERM_PANE = "5"
-  local available, filetype, events, signals = true, "snacks_dashboard", {}, {}
-  fake.fn.filereadable = function() return available and 1 or 0 end
-  fake.api.nvim_get_current_buf = function() return 1 end
-  fake.bo = setmetatable({}, { __index = function() return { filetype = filetype } end })
-  local dashboard = package.loaded["config.dashboard_logo"]
-  local header = dashboard.section()
-  local _, rows = header.header:gsub("\n", "")
-  eq(rows + 1, 12, "Dashboard reserves twelve rows in a large window")
-  fake.o.lines = 30
-  _, rows = dashboard.section().header:gsub("\n", "")
-  eq(rows + 1, 10, "Dashboard reserves ten rows in a smaller window")
-  fake.o.lines = 20
-  eq(dashboard.section().header, "NEOVIM", "Small windows get a text header")
-  fake.o.lines, available = 40, false
-  eq(dashboard.section().header, "NEOVIM", "Missing logo gets a text header")
-  available, fake.env.WEZTERM_PANE = true, nil
-  eq(dashboard.section().header, "NEOVIM", "Other terminals get a text header")
-  fake.env.WEZTERM_PANE = "5"
+  local events, signals = {}, {}
   fake.api.nvim_create_autocmd = function(names, opts)
     for _, event in ipairs(type(names) == "table" and names or { names }) do
       events[event] = events[event] or {}
@@ -511,17 +493,9 @@ with_vim(fake, function()
   local function fire(event) for _, callback in ipairs(events[event] or {}) do callback() end end
   fire("VimEnter")
   check(signals[1]:find("NVIM_ACTIVE=MQ==", 1, true), "Startup signals active Neovim")
-  check(signals[2]:find("NVIM_DASHBOARD=MQ==", 1, true), "Dashboard signals logo visibility")
+  check(signals[2]:find("NVIM_DASHBOARD=MA==", 1, true), "Startup clears old dashboard logo")
   fire("BufEnter")
-  eq(#signals, 2, "Unchanged dashboard state sends no duplicate signal")
-  filetype = "python"
-  fire("BufEnter")
-  check(signals[#signals]:find("NVIM_DASHBOARD=MA==", 1, true), "Opening code clears the dashboard signal")
-  filetype = "snacks_dashboard"
-  fire("BufEnter")
-  fake.o.lines = 20
-  fire("VimResized")
-  check(signals[#signals]:find("NVIM_DASHBOARD=MA==", 1, true), "Shrinking the terminal hides the logo")
+  eq(#signals, 2, "Buffer changes do not show the dashboard logo")
   fire("VimLeavePre")
   check(signals[#signals]:find("NVIM_ACTIVE=MA==", 1, true), "Exit signals inactive Neovim")
 end)

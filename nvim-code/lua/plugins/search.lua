@@ -20,6 +20,11 @@ return {
       },
     },
 
+    config = function(_, opts)
+      require("fzf-lua").setup(opts)
+      require("config.fzf_preview").setup()
+    end,
+
     keys = {
       { "<C-p>", "<cmd>FzfLua files<CR>", desc = "Find files" },
       { "<C-S-f>", "<cmd>FzfLua live_grep<CR>", desc = "Search project" },

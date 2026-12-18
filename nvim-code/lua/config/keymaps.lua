@@ -2,8 +2,9 @@ local map = vim.keymap.set
 
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
 
-map("n", "<C-s>", "<cmd>write<CR>", { desc = "Save file" })
-map("i", "<C-s>", "<C-o><cmd>write<CR>", { desc = "Save file" })
+map({ "n", "i" }, "<C-s>", function() require("config.file_workflow").save() end, { desc = "Save file" })
+map("n", "<leader>fn", function() require("config.file_workflow").new() end, { desc = "New file" })
+vim.api.nvim_create_user_command("NewFile", function() require("config.file_workflow").new() end, { desc = "Create a new file" })
 
 map("n", "<C-h>", "<C-w>h", { desc = "Focus left window" })
 map("n", "<C-j>", "<C-w>j", { desc = "Focus lower window" })
@@ -15,12 +16,7 @@ map("n", "<leader>sh", "<cmd>split<CR>", { desc = "Horizontal split" })
 map("n", "<leader>sc", "<cmd>close<CR>", { desc = "Close split" })
 
 map("n", "<leader>bc", function()
-  local ok, snacks = pcall(require, "snacks")
-  if ok and snacks.bufdelete then
-    snacks.bufdelete()
-  else
-    vim.cmd("bdelete")
-  end
+  require("config.file_workflow").close()
 end, { desc = "Close current file" })
 
 map("n", "<leader>bo", function()

@@ -142,6 +142,12 @@ return {
       )
 
       -- ===================================================
+      -- JSON: completion, syntax diagnostics, and schema-based suggestions.
+      vim.lsp.config("jsonls", {
+        capabilities = capabilities,
+        settings = { json = { validate = { enable = true } } },
+      })
+
       -- YAML
       -- ===================================================
 
@@ -439,6 +445,7 @@ return {
       vim.lsp.enable("basedpyright")
       vim.lsp.enable("ruff")
       vim.lsp.enable("bashls")
+      vim.lsp.enable("jsonls")
       vim.lsp.enable("yamlls")
       vim.lsp.enable("terraformls")
       vim.lsp.enable("azure_pipelines_ls")
@@ -694,6 +701,7 @@ return {
         "jdtls",
         "lua_ls",
         "bashls",
+        "jsonls",
         "yamlls",
         "terraformls",
         "azure_pipelines_ls",

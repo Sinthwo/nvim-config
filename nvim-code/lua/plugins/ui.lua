@@ -1,18 +1,7 @@
 local uv = vim.uv or vim.loop
 
 local function safe_buffer_delete(bufnr)
-  bufnr = tonumber(bufnr) or vim.api.nvim_get_current_buf()
-
-  if rawget(_G, "Snacks") and Snacks.bufdelete then
-    Snacks.bufdelete({ buf = bufnr })
-    return
-  end
-
-  local ok, err = pcall(vim.api.nvim_buf_delete, bufnr, { force = false })
-
-  if not ok then
-    vim.notify(tostring(err), vim.log.levels.WARN, { title = "Close buffer" })
-  end
+  require("config.file_workflow").close(tonumber(bufnr))
 end
 
 -- =========================================================
@@ -504,6 +493,11 @@ return {
     },
 
     config = function(_, opts)
+      if vim.env.WEZTERM_APPEARANCE == "classic" then
+        vim.o.background = "dark"
+        vim.cmd.colorscheme("vim")
+        return
+      end
       require(
         "tokyonight"
       ).setup(opts)

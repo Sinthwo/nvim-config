@@ -143,7 +143,7 @@ de sauvegarde, copiez le fichier `.wezterm.lua.backup-*` choisi vers
 
 ## Tableau de bord et notifications
 
-Le tableau de bord Snacks s’affiche lorsque Neovim démarre sans fichier. Utilisez `:Dashboard` ou `Space u D` pour le rouvrir. Dans WezTerm, la configuration associée affiche le logo de requin au-dessus du menu. Les petites fenêtres et les terminaux sans cette intégration utilisent un titre textuel. La source de l’image figure dans les [crédits](nvim-code/backgrounds/CREDITS.fr.md#logo-du-tableau-de-bord).
+Le tableau de bord Snacks s’affiche lorsque Neovim démarre sans fichier. Utilisez `:Dashboard` ou `Space u D` pour le rouvrir. Appuyez sur `x` ou utilisez `:DashboardClose` pour le fermer et ouvrir un tampon vide.
 
 | Touche du tableau de bord | Action |
 | --- | --- |
@@ -163,6 +163,7 @@ La touche leader est **Espace** et la touche leader locale est **la barre obliqu
 | Touches ou commande | Action |
 | --- | --- |
 | `Ctrl+S` | Enregistrer en mode normal ou insertion |
+| `Space f n` / `:NewFile` | Créer un fichier avec un nom et un type |
 | `:w` / `:q` / `:wq` | Enregistrer / fermer la fenêtre / enregistrer et fermer |
 | `Esc` | Effacer la surbrillance de recherche en mode normal |
 | `/text`, puis `n` / `N` | Rechercher, résultat suivant / précédent |
@@ -584,7 +585,6 @@ Avec un compilateur disponible, vous pouvez installer explicitement les analyseu
 | `Ctrl+Tab` change les onglets du terminal | Relancez Neovim dans WezTerm ; essayez `Space b n/p` et vérifiez le chargement de la configuration complémentaire. |
 | Le rendu graphique échoue | Essayez `config.front_end = "OpenGL"` dans votre configuration WezTerm locale. |
 | Les sessions IA échouent | Vérifiez la CLI dans PATH, choisissez un entier de 1 à 8 et agrandissez le terminal pour plusieurs divisions. |
-| Le logo du tableau de bord est absent | Vérifiez la configuration WezTerm associée, `dashboard-logo.png` et `wezterm_dashboard_logo.lua` dans `stdpath("config")`. Les petites fenêtres utilisent un titre textuel. |
 | Aucune session IA à sélectionner ou agrandir | Ouvrez d’abord un espace de travail et choisissez une session existante. `:UC` rétablit la grille. |
 | LazyGit ne s’ouvre pas | Vérifiez `lazygit --version` dans le terminal utilisé pour lancer Neovim. |
 | Un alias IA avec trait de soulignement échoue dans un script | Utilisez `Codex8`, `Claude8`, `CodexEnd` ou `ClaudeEnd` ; les formes avec traits de soulignement sont interactives. |

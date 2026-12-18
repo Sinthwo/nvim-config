@@ -68,6 +68,18 @@ end
 
 function M.setup()
   register("Dashboard", function() Snacks.dashboard() end, "Open Neovim dashboard")
+  register("DashboardClose", function()
+    if vim.bo.filetype ~= "snacks_dashboard" then
+      vim.notify("The dashboard is not focused.", vim.log.levels.INFO)
+      return
+    end
+    local dashboard = vim.api.nvim_get_current_buf()
+    local empty = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_win_set_buf(0, empty)
+    if vim.api.nvim_buf_is_valid(dashboard) then
+      vim.api.nvim_buf_delete(dashboard, { force = false })
+    end
+  end, "Close the dashboard and open an empty buffer")
   register("Notifications", function() Snacks.notifier.show_history() end, "Notification history")
   register("NotifyDismiss", function() Snacks.notifier.hide() end, "Dismiss notifications")
 

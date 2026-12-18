@@ -11,6 +11,9 @@ local function env(name)
   return value and value ~= "" and value or nil
 end
 
+-- Set WEZTERM_APPEARANCE=classic before starting WezTerm for the retro preset.
+local classic_appearance = env("WEZTERM_APPEARANCE") == "classic"
+
 local function join_path(...)
   return table.concat({ ... }, "/"):gsub("\\", "/")
 end
@@ -176,6 +179,15 @@ config.status_update_interval =
 config.color_scheme =
   "Tokyo Night"
 
+if classic_appearance then
+  config.colors = {
+    foreground = "#d0d0d0",
+    background = "#101010",
+    cursor_bg = "#d0d0d0",
+    cursor_fg = "#101010",
+  }
+end
+
 -- Keep the terminal window opaque.
 config.window_background_opacity =
   1.0
@@ -193,6 +205,11 @@ config.text_background_opacity =
 -- Use the terminal's default font; a Nerd Font can be configured locally.
 config.font_size =
   11.0
+
+if classic_appearance then
+  -- WezTerm also supplies fallback fonts for glyphs missing from these fonts.
+  config.font = wezterm.font_with_fallback({ "PxPlus IBM VGA8", "Consolas" })
+end
 
 -- =========================================================
 -- Window
@@ -311,7 +328,7 @@ local function update_nvim_background(
     window:get_config_overrides()
     or {}
 
-  local background = nvim_active and read_selected_background(overrides.window_background_image) or nil
+  local background = not classic_appearance and nvim_active and read_selected_background(overrides.window_background_image) or nil
   local dashboard_active = dashboard_logo and dashboard_logo.visible(pane)
   local opacity = dashboard_active and 0.0 or (background and 0.72 or 1.0)
 

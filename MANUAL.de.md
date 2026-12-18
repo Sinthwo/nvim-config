@@ -144,7 +144,7 @@ WezTerm wieder öffnen.
 
 ## Dashboard und Benachrichtigungen
 
-Das Snacks-Dashboard erscheint beim Start ohne Datei. Mit `:Dashboard` oder `Space u D` öffnest du es erneut. In WezTerm zeigt die Begleitkonfiguration das Hai-Logo über dem Menü. Kleine Fenster und Terminals ohne Logo-Integration verwenden eine Textüberschrift. Die Bildquelle steht in den [Bildnachweisen](nvim-code/backgrounds/CREDITS.de.md#dashboard-logo).
+Das Snacks-Dashboard erscheint beim Start ohne Datei. Mit `:Dashboard` oder `Space u D` öffnest du es erneut. Mit `x` oder `:DashboardClose` schließt du das aktive Dashboard und öffnest einen leeren Puffer.
 
 | Dashboard-Taste | Aktion |
 | --- | --- |
@@ -164,6 +164,7 @@ Die Leader-Taste ist **Leertaste**, der lokale Leader ist **Backslash**. Bei `Sp
 | Tasten oder Befehl | Aktion |
 | --- | --- |
 | `Ctrl+S` | Im Normal- oder Einfügemodus speichern |
+| `Space f n` / `:NewFile` | Neue Datei mit Namen und Dateityp erstellen |
 | `:w` / `:q` / `:wq` | Speichern / Fenster schließen / speichern und schließen |
 | `Esc` | Suchhervorhebung im Normalmodus löschen |
 | `/text`, dann `n` / `N` | Suchen, nächster / vorheriger Treffer |
@@ -582,7 +583,6 @@ Bei verfügbarem Compiler lassen sich Parser ausdrücklich installieren:
 | `Ctrl+Tab` wechselt Terminaltabs | Neovim innerhalb WezTerms neu starten, `Space b n/p` versuchen und ergänzende Konfiguration prüfen. |
 | Grafikdarstellung scheitert | `config.front_end = "OpenGL"` in der lokalen WezTerm-Konfiguration versuchen. |
 | KI-Sitzungen scheitern | CLI in PATH prüfen, ganze Zahl von 1 bis 8 verwenden und Terminal für viele Teilansichten vergrößern. |
-| Dashboard-Logo fehlt | WezTerm-Begleitkonfiguration, `dashboard-logo.png` und `wezterm_dashboard_logo.lua` in `stdpath("config")` prüfen. Kleine Fenster verwenden eine Textüberschrift. |
 | KI-Sitzung lässt sich nicht fokussieren oder vergrößern | Zuerst einen Arbeitsbereich öffnen und eine vorhandene Sitzungsnummer wählen. `:UC` stellt das Raster wieder her. |
 | LazyGit öffnet sich nicht | `lazygit --version` im Terminal prüfen, aus dem Neovim gestartet wird. |
 | KI-Unterstrichalias scheitert im Skript | `Codex8`, `Claude8`, `CodexEnd` oder `ClaudeEnd` nutzen; Unterstrichformen sind interaktive Abkürzungen. |
