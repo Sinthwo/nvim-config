@@ -40,7 +40,14 @@ return {
         end
         if vim.fn.executable("tree-sitter") == 1 then
           local ok, err = pcall(function()
-            require("nvim-treesitter").install(parsers)
+            local treesitter = require("nvim-treesitter")
+            local installed = {}
+            for _, parser in ipairs(treesitter.get_installed()) do installed[parser] = true end
+            local missing = {}
+            for _, parser in ipairs(parsers) do
+              if not installed[parser] then missing[#missing + 1] = parser end
+            end
+            if #missing > 0 then treesitter.install(missing) end
           end)
           if not ok then
             vim.notify("Parser installation failed: " .. tostring(err), vim.log.levels.WARN)

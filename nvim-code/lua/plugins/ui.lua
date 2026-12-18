@@ -350,6 +350,16 @@ return {
 
       make_transparent()
 
+      local transparency_pending = false
+      local function queue_transparency()
+        if transparency_pending then return end
+        transparency_pending = true
+        vim.schedule(function()
+          transparency_pending = false
+          make_transparent()
+        end)
+      end
+
       local transparency_group =
         vim.api.nvim_create_augroup(
           "UserTransparentUI",
@@ -370,11 +380,7 @@ return {
           group =
             transparency_group,
 
-          callback = function()
-            vim.schedule(
-              make_transparent
-            )
-          end,
+          callback = queue_transparency,
         }
       )
     end,

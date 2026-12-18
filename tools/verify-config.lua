@@ -580,9 +580,11 @@ fake = fake_vim()
 with_vim(fake, function()
   local events, installs = {}, 0
   fake.api.nvim_create_autocmd = function(event, opts) events[event] = opts end
-  package.loaded["nvim-treesitter"] = { setup = function() end, install = function(parsers)
+  local installed = {}
+  package.loaded["nvim-treesitter"] = { setup = function() end, get_installed = function() return installed end, install = function(parsers)
     check(contains(parsers, "powershell"), "Parser list includes PowerShell")
     installs = installs + 1
+    installed = parsers
   end }
   dofile("nvim-code/lua/plugins/treesitter.lua")[1].config()
   eq(installs, 0, "No install attempt before CLI exists")
@@ -590,6 +592,8 @@ with_vim(fake, function()
   fake.fn.executable = function() return 1 end
   events.User.callback()
   eq(installs, 1, "CLI becoming available triggers parser installation")
+  events.User.callback()
+  eq(installs, 1, "Installed parsers are not installed again")
 end)
 
 fake = fake_vim()

@@ -258,6 +258,11 @@ The explorer follows the active file and shows dotfiles and Git-ignored files.
 File pickers search the current working directory. Launch Neovim from your
 project folder or use `:cd` to change it. Text search on Windows requires
 ripgrep; see the [fzf-lua Windows notes](https://github.com/ibhagwan/fzf-lua/blob/main/README-Win.md).
+File and text search normally respect each project's ignore files. To omit a
+generated folder in one project, add it to that project's `.gitignore` or
+`.ignore` (for example `node_modules/`, `dist/`, or `.terraform/`). Check
+whether the project intentionally tracks that folder first. The explorer can
+still show Git-ignored files.
 
 Large files and files with very long lines use Snacks' big-file mode, which
 reduces editor features such as completion and automatic folds. Git signs are
