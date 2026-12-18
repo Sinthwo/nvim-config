@@ -1,10 +1,17 @@
 -- nvim --headless -u NONE -i NONE -n -l tools/verify-todo.lua
-local root = vim.fn.tempname()
-assert(vim.fn.mkdir(root, "p") == 1)
-vim.env.XDG_STATE_HOME = root
 vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/nvim-code")
 local store = require("config.todo_store")
 local scope = "project:sample"
+if arg[1] == "--verify-restart" then
+  local card = assert(store.load(scope)).tasks[2]
+  assert(card.status == "done" and card.steps[1].title == "Run validation")
+  assert(card.steps[1].date == "2001-03-04" and not card.steps[1].done)
+  assert(card.steps[2].date == "2000-02-29" and card.steps[2].done)
+  return
+end
+local root = vim.fn.tempname()
+assert(vim.fn.mkdir(root, "p") == 1)
+vim.env.XDG_STATE_HOME = root
 local list, token, err = store.load(scope)
 assert(list and token == "" and not err)
 list.tasks[1] = { id = "a", title = "First", done = false, priority = "high", created = 1 }
@@ -48,6 +55,50 @@ assert(heading:match("TO DO%s+0") and heading:match("IN PROGRESS%s+0") and headi
   "three board columns should show their counts")
 vim.api.nvim_feedkeys("a", "xt", false)
 assert(#assert(store.load(scope)).tasks == 2, "board should add a task")
+local function keys(sequence)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(sequence, true, false, true), "xt", false)
+end
+keys("<CR>")
+local checklist = vim.api.nvim_get_current_buf()
+assert(checklist ~= board and vim.api.nvim_get_current_line():find("No steps", 1, true),
+  "opening an existing card should show an empty checklist")
+local function input(value, key)
+  vim.ui.input = function(_, cb) cb(value) end
+  keys(key)
+end
+input("Write configuration", "a")
+input("2000-02-29", "d")
+keys("<Space>")
+input("Validate", "a")
+input("2001-03-04", "d")
+local old_notify = vim.notify
+vim.notify = function() end
+input("2100-02-29", "d") -- Must keep the previously saved date.
+vim.notify = old_notify
+assert(vim.api.nvim_get_current_line():find("2001-03-04 overdue", 1, true),
+  "invalid leap date must preserve the overdue date")
+local old_select = vim.ui.select
+vim.ui.select = function(_, _, cb) cb("Move up") end
+keys("<CR>")
+vim.ui.select = function(_, _, cb) cb("Edit title") end
+input("Run validation", "<CR>")
+input("", "d")
+assert(not vim.api.nvim_get_current_line():find("2001-03-04", 1, true), "empty date input must clear a date")
+input("2001-03-04", "d")
+input("Temporary step", "a")
+vim.ui.select = function(options, _, cb) cb(vim.tbl_contains(options, "Cancel") and "Cancel" or "Delete step") end
+keys("<CR>")
+assert(#assert(store.load(scope)).tasks[2].steps == 3, "canceling deletion must keep the step")
+vim.ui.select = function(_, _, cb) cb("Delete step") end
+keys("<CR>")
+assert(#assert(store.load(scope)).tasks[2].steps == 2, "confirmed deletion should remove the step")
+vim.ui.select = old_select
+keys("q")
+assert(not vim.api.nvim_buf_is_valid(checklist) and vim.api.nvim_get_current_buf() == board,
+  "closing the checklist should return to the board")
+local summary = vim.api.nvim_buf_get_lines(board, 3, 4, false)[1]
+assert(summary:find("1/2 !2001-03-04", 1, true),
+  "the board should show progress and the nearest unfinished date")
 vim.api.nvim_feedkeys("l", "xt", false)
 assert(assert(store.load(scope)).tasks[2].status == "doing", "board should move task to in progress")
 local win = vim.api.nvim_get_current_win()
@@ -57,6 +108,8 @@ assert(vim.api.nvim_win_get_width(win) == 50, "board should fit a narrower termi
 for _, line in ipairs(vim.api.nvim_buf_get_lines(board, 0, -1, false)) do
   assert(vim.fn.strdisplaywidth(line) <= 50, "wide characters must fit inside their card")
 end
+assert(vim.api.nvim_buf_get_lines(board, 3, 4, false)[1]:find("1/2 !03-04", 1, true),
+  "progress and date should remain visible in a narrow column")
 vim.api.nvim_feedkeys("l", "xt", false)
 local moved = assert(store.load(scope)).tasks[2]
 assert(moved.status == "done" and moved.title == long_title,
@@ -72,6 +125,11 @@ assert(assert(store.load(scope)).tasks[1].status == "doing", "row navigation sho
 vim.api.nvim_feedkeys("q", "xt", false)
 assert(not vim.api.nvim_buf_is_valid(board), "board should close")
 vim.ui.input = old_input
+local reopened = vim.system({
+  vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-n",
+  "-l", "tools/verify-todo.lua", "--verify-restart",
+}, { text = true }):wait(5000)
+assert(reopened.code == 0, reopened.stderr)
 local previous_dir = vim.fn.getcwd()
 vim.api.nvim_set_current_dir(root)
 local original_open, opened_scope = manager.open
@@ -93,4 +151,4 @@ assert(vim.uv.fs_unlink(file))
 assert(vim.uv.fs_rmdir(dir))
 assert(vim.uv.fs_rmdir(state))
 assert(vim.uv.fs_rmdir(root))
-print("PASS: TODO persistence, isolation, stale writes, and invalid data")
+print("PASS: TODO board navigation, checklist dates and restart, isolation, stale writes, and invalid data")

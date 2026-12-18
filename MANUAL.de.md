@@ -148,6 +148,8 @@ Das Snacks-Dashboard erscheint beim Start ohne Datei. Mit `:Dashboard` oder `Spa
 
 Mit `:CTodo` erstellst du ein lokales Kanban-Board für das aktuelle Projekt. `Space t d` oder `:ToDo` öffnet es; im Dashboard zeigt `d` alle Boards. Mit `a` fügst du Aufgaben hinzu, mit Tab wählst du die Spalte, mit `h` / `l` verschiebst du Aufgaben. `Space f t` sucht weiterhin TODO-Kommentare im Code.
 
+Enter öffnet die Checkliste einer Karte. Mit `a` fügst du einen Schritt hinzu, mit Space hakst du ihn ab oder öffnest ihn erneut, und mit `d` setzt oder löschst du sein Zieldatum (`YYYY-MM-DD`). Enter öffnet die Schrittaktionen. Auf dem Board öffnet `m` die Kartenaktionen.
+
 | Dashboard-Taste | Aktion |
 | --- | --- |
 | `f` / `g` / `r` | Datei suchen / Text suchen / zuletzt verwendete Datei öffnen |

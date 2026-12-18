@@ -1,4 +1,5 @@
 local M = {}
+local steps = require("config.todo_steps")
 local api = vim.api
 local cards_ns = api.nvim_create_namespace("TodoBoardCards")
 local selection_ns = api.nvim_create_namespace("TodoBoardSelection")
@@ -17,6 +18,7 @@ function M.highlights()
     TodoBoardCard = { bg = "#202638", fg = "#e2e7f3" },
     TodoBoardMuted = { fg = "#aab5ce" },
     TodoBoardHigh = { fg = "#ffadad", bold = true },
+    TodoBoardOverdue = { fg = "#ffadad", bold = true },
     TodoBoardSelected = { bg = "#3b4b70", bold = true },
   }
   for index, accent in ipairs(accents) do
@@ -46,11 +48,14 @@ local function pad(text, width)
   return text .. string.rep(" ", width - vim.fn.strdisplaywidth(text))
 end
 
-function M.window_config(name)
-  local width = math.min(128, vim.o.columns - 4)
+function M.window_config(name, details)
+  local width = math.min(details and 82 or 128, vim.o.columns - 4)
   local height = math.min(30, vim.o.lines - 4)
-  local hint = width >= 57 and " a Add   Tab Column   h/l Move   Enter Actions   q Close "
+  local hint = width >= 57 and " a Add   Tab Column   h/l Move   Enter Card   m Menu   q Close "
     or " a Add   Tab Col   h/l Move   q Close "
+  if details then
+    hint = " a Add   Space Toggle   d Date   Enter Menu   q Back "
+  end
   return {
     relative = "editor", style = "minimal", border = "rounded",
     width = width, height = height,
@@ -59,6 +64,35 @@ function M.window_config(name)
     title = clip(" TODO / " .. name .. " ", width), title_pos = "center",
     footer = clip(hint, width), footer_pos = "center",
   }
+end
+
+function M.style(win)
+  vim.wo[win].list = false
+  vim.wo[win].scrolloff = 0
+  vim.wo[win].sidescrolloff = 0
+  vim.wo[win].winblend = 0
+  vim.wo[win].winhighlight = table.concat({
+    "Normal:TodoBoardSurface", "NormalFloat:TodoBoardSurface",
+    "FloatBorder:TodoBoardBorder", "FloatTitle:TodoBoardTitle", "FloatFooter:TodoBoardHint",
+  }, ",")
+end
+
+local function card_summary(task, width, today)
+  local priority = priorities[task.priority]
+  if not task.steps or #task.steps == 0 then
+    return priority, task.priority == "high" and "TodoBoardHigh" or "TodoBoardMuted"
+  end
+  local done, date = steps.progress(task.steps)
+  local count = ("%d/%d"):format(done, #task.steps)
+  local overdue = date and date < today
+  local summary = count
+  if date then
+    local goal = (overdue and "!" or "") .. date
+    if #count + 1 + #goal > width then goal = (overdue and "!" or "") .. date:sub(6) end
+    if #count + 1 + #goal <= width then summary = count .. " " .. goal end
+  end
+  if #summary + 3 + #priority <= width then summary = summary .. " | " .. priority end
+  return summary, overdue and "TodoBoardOverdue" or "TodoBoardMuted"
 end
 
 function M.render(buf, columns, width)
@@ -92,6 +126,7 @@ function M.render(buf, columns, width)
   lines[#lines + 1] = ""
 
   local rows = math.max(#columns[1], #columns[2], #columns[3], 1)
+  local today = os.date("%Y-%m-%d")
   for index = 1, rows do
     local first_line = #lines + 1
     for offset = 0, 1 do
@@ -99,11 +134,11 @@ function M.render(buf, columns, width)
       for col, tasks in ipairs(columns) do
         local task = tasks[index]
         if task then
-          local label = offset == 0 and ("| " .. task.title) or ("| " .. priorities[task.priority])
-          local start, stop = column(label, "TodoBoardCard")
+          local label, group = task.title, nil
+          if offset == 1 then label, group = card_summary(task, cell - 2, today) end
+          local start, stop = column("| " .. label, "TodoBoardCard")
           marks[#marks + 1] = { #lines, start, start + 1, "TodoBoardAccent" .. col, 110 }
-          if offset == 1 and stop > start + 2 then
-            local group = task.priority == "high" and "TodoBoardHigh" or "TodoBoardMuted"
+          if group and stop > start + 2 then
             marks[#marks + 1] = { #lines, start + 2, stop, group, 110 }
           end
         else

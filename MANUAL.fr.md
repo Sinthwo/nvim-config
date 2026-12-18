@@ -147,6 +147,8 @@ Le tableau de bord Snacks s’affiche lorsque Neovim démarre sans fichier. Util
 
 `:CTodo` crée un tableau Kanban local pour le projet actuel. `Space t d` ou `:ToDo` l’ouvre ; `d` sur le tableau de bord affiche tous les tableaux. Utilisez `a` pour ajouter une tâche, Tab pour choisir une colonne et `h` / `l` pour déplacer une tâche. `Space f t` recherche toujours les commentaires TODO du code.
 
+Entrée ouvre la liste des étapes d’une carte. Utilisez `a` pour ajouter une étape, Espace pour la cocher ou la rouvrir et `d` pour définir ou effacer sa date cible (`YYYY-MM-DD`). Entrée ouvre les actions de l’étape. Sur le tableau, `m` ouvre les actions de la carte.
+
 | Touche du tableau de bord | Action |
 | --- | --- |
 | `f` / `g` / `r` | Chercher un fichier / chercher du texte / ouvrir un fichier récent |

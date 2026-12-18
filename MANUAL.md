@@ -211,8 +211,16 @@ Each colored column header shows its card count, and each card shows its
 priority. On a board, `a` adds a card, `Tab` / `Shift+Tab` selects a column,
 `j` / `k` move between rows, and `h` / `l` move the highlighted card between
 columns. The highlight follows the card when it moves.
-Enter opens card actions, including editing, priority, and deletion. Delete asks
-for confirmation. `q` closes the board. `Space f t` continues to find TODO
+Enter opens the selected card's checklist. Each step can have a target date and
+its own completion status. Use `a` to add a step, Space to check or reopen it,
+`d` to set its date as `YYYY-MM-DD` (or clear it with an empty input), and Enter
+to edit, reorder, or delete it. `q` returns to the board. Cards show their
+checklist progress and nearest unfinished target date. An overdue date is
+highlighted and marked with `!`. Use `h` or `l` on the board to move the card
+to Done when ready.
+
+On the board, `m` opens card actions, including editing, priority, and deletion.
+Delete asks for confirmation. `q` closes the board. `Space f t` continues to find TODO
 comments in code. The TODO state directory is separate from configuration
 backups; back it up separately to move boards to another computer.
 

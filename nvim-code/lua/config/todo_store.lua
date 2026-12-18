@@ -1,5 +1,6 @@
 -- Local TODO records. A list is identified by a stable scope string.
 local M = {}
+local steps = require("config.todo_steps")
 local uv = vim.uv or vim.loop
 local limit = 2 * 1024 * 1024
 
@@ -18,6 +19,21 @@ local function board_filename(name, hash)
   return (label ~= "" and label or "Board") .. suffix(hash)
 end
 
+local function valid_steps(items)
+  if items == nil then return true end -- Boards created before checklists.
+  if not vim.islist(items) then return false end
+  local ids = {}
+  for _, item in ipairs(items) do
+    if type(item) ~= "table" or type(item.id) ~= "string" or item.id == "" or ids[item.id]
+      or type(item.title) ~= "string" or item.title == "" or item.title:find("[\r\n]")
+      or type(item.done) ~= "boolean" or (item.date ~= nil and not steps.valid_date(item.date)) then
+      return false
+    end
+    ids[item.id] = true
+  end
+  return true
+end
+
 local function valid(record, scope)
   if type(record) ~= "table" or record.version ~= 1 or record.scope ~= scope or not vim.islist(record.tasks) then return false end
   if record.name ~= nil and (type(record.name) ~= "string" or record.name == "") then return false end
@@ -28,7 +44,7 @@ local function valid(record, scope)
       or type(task.title) ~= "string" or task.title == "" or task.title:find("[\r\n]")
       or type(task.done) ~= "boolean" or not ({ low = true, normal = true, high = true })[task.priority]
       or (task.status ~= nil and not ({ todo = true, doing = true, done = true })[task.status])
-      or type(task.created) ~= "number" then return false end
+      or type(task.created) ~= "number" or not valid_steps(task.steps) then return false end
     ids[task.id] = true
   end
   return true

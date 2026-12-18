@@ -86,14 +86,7 @@ function M.open(scope, name)
   vim.bo[buf].bufhidden = "wipe"
   local win = api.nvim_open_win(buf, true, config)
   vim.wo[win].wrap = false
-  vim.wo[win].list = false
-  vim.wo[win].scrolloff = 0
-  vim.wo[win].sidescrolloff = 0
-  vim.wo[win].winblend = 0
-  vim.wo[win].winhighlight = table.concat({
-    "Normal:TodoBoardSurface", "NormalFloat:TodoBoardSurface",
-    "FloatBorder:TodoBoardBorder", "FloatTitle:TodoBoardTitle", "FloatFooter:TodoBoardHint",
-  }, ",")
+  view.style(win)
 
   local columns, spans
   local row, col = 1, 1
@@ -125,12 +118,13 @@ function M.open(scope, name)
     if not data then notify(e); return end
     for i, task in ipairs(data.tasks) do
       if task.id == id then
-        fn(task, data.tasks, i)
-        local ok, save_err = store.save(scope, data, token)
-        if not ok then notify(save_err); return end
+        if fn(task, data.tasks, i) ~= false then
+          local ok, save_err = store.save(scope, data, token)
+          if not ok then notify(save_err); return end
+        end
         record = data
         redraw(record, id)
-        return
+        return task
       end
     end
     notify("Task no longer exists.")
@@ -168,6 +162,12 @@ function M.open(scope, name)
   map("<Down>", function() focus(row + vim.v.count1, col) end)
   map("<Up>", function() focus(row - vim.v.count1, col) end)
   map("<CR>", function()
+    local task = selected()
+    if task then
+      require("config.todo_detail").open(task, function(action) return update(task.id, action) end, title_prompt)
+    end
+  end)
+  map("m", function()
     local task = selected()
     if not task then return end
     vim.ui.select({ "Move to To do", "Move to In progress", "Move to Done", "Edit title", "Set priority", "Delete", "Cancel" }, { prompt = task.title }, function(choice)
