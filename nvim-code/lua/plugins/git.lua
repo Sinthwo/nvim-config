@@ -5,6 +5,9 @@ return {
 
     opts = {
       current_line_blame = false,
+      on_attach = function(bufnr)
+        return vim.bo[bufnr].filetype ~= "bigfile"
+      end,
       signs = {
         add = { text = "+" },
         change = { text = "~" },

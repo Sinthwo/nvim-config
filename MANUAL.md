@@ -259,6 +259,10 @@ File pickers search the current working directory. Launch Neovim from your
 project folder or use `:cd` to change it. Text search on Windows requires
 ripgrep; see the [fzf-lua Windows notes](https://github.com/ibhagwan/fzf-lua/blob/main/README-Win.md).
 
+Large files and files with very long lines use Snacks' big-file mode, which
+reduces editor features such as completion and automatic folds. Git signs are
+also disabled for those buffers. Normal files retain the usual features.
+
 ## Language support and formatting
 
 Mason installs tools in Neovim's data directory. The supported languages and
