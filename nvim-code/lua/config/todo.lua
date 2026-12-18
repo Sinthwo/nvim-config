@@ -73,57 +73,52 @@ end
 function M.open(scope, name)
   local record, _, err = store.load(scope)
   if not record then notify(err); return end
-  local width = math.min(120, vim.o.columns - 4)
-  local height = math.min(28, vim.o.lines - 4)
-  if width < 48 or height < 8 then notify("Enlarge the terminal to open the Kanban board."); return end
-  local buf = vim.api.nvim_create_buf(false, true)
+  local view = require("config.todo_view")
+  local config = view.window_config(name)
+  if config.width < 48 or config.height < 8 then
+    notify("Enlarge the terminal to open the Kanban board.")
+    return
+  end
+
+  local api = vim.api
+  view.highlights()
+  local buf = api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
-  local win = vim.api.nvim_open_win(buf, true, { relative = "editor", style = "minimal", border = "rounded",
-    width = width, height = height, row = math.floor((vim.o.lines - height) / 2) - 1,
-    col = math.floor((vim.o.columns - width) / 2), title = " TODO · " .. name .. " ", title_pos = "center" })
-  local cell = math.floor((width - 4) / 3)
-  local columns = {}
-  local function pad(text)
-    local out = ""
-    for _, ch in ipairs(vim.fn.split(text, '\\zs')) do
-      if vim.fn.strdisplaywidth(out .. ch) > cell - 1 then break end
-      out = out .. ch
-    end
-    return out .. string.rep(" ", math.max(0, cell - vim.fn.strdisplaywidth(out)))
+  local win = api.nvim_open_win(buf, true, config)
+  vim.wo[win].wrap = false
+  vim.wo[win].list = false
+  vim.wo[win].scrolloff = 0
+  vim.wo[win].sidescrolloff = 0
+  vim.wo[win].winblend = 0
+  vim.wo[win].winhighlight = table.concat({
+    "Normal:TodoBoardSurface", "NormalFloat:TodoBoardSurface",
+    "FloatBorder:TodoBoardBorder", "FloatTitle:TodoBoardTitle", "FloatFooter:TodoBoardHint",
+  }, ",")
+
+  local columns, spans
+  local row, col = 1, 1
+  local function selected() return columns[col][row] end
+
+  local function focus(next_row, next_col)
+    col = next_col
+    row = math.max(1, math.min(next_row, #columns[col]))
+    local line = row * 3
+    api.nvim_win_set_cursor(win, { line, spans[line][col][1] })
+    view.select(buf, spans, row, col)
   end
-  local function redraw()
-    if not vim.api.nvim_win_is_valid(win) then return end
-    local updated, _, load_err = store.load(scope)
-    if not updated then notify(load_err); return end
-    record = updated
+
+  local function redraw(data, selected_id)
+    if not api.nvim_win_is_valid(win) then return end
     columns = { {}, {}, {} }
-    for _, task in ipairs(record.tasks) do
+    local target_row, target_col = row, col
+    for _, task in ipairs(data.tasks) do
       local status = task.status or (task.done and "done" or "todo")
-      for i, state in ipairs(states) do if status == state then table.insert(columns[i], task) end end
+      local index = status == "done" and 3 or (status == "doing" and 2 or 1)
+      table.insert(columns[index], task)
+      if task.id == selected_id then target_row, target_col = #columns[index], index end
     end
-    local lines = { pad("TO DO") .. "│" .. pad("IN PROGRESS") .. "│" .. pad("DONE"), string.rep("─", width - 2) }
-    local count = math.max(#columns[1], #columns[2], #columns[3], 1)
-    for row = 1, count do
-      local cells = {}
-      for col = 1, 3 do
-        local task = columns[col][row]
-        cells[col] = pad(task and ((task.priority == "high" and "! " or "• ") .. task.title) or "")
-      end
-      lines[#lines + 1] = table.concat(cells, "│")
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "a add · Tab column · Enter actions · h/l move · q close"
-    vim.bo[buf].modifiable = true
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.bo[buf].modifiable = false
-    vim.bo[buf].modified = false
-  end
-  local function selected()
-    local pos = vim.api.nvim_win_get_cursor(win)
-    local line = vim.api.nvim_buf_get_lines(buf, pos[1] - 1, pos[1], false)[1] or ""
-    local screen_col = vim.fn.strdisplaywidth(line:sub(1, pos[2]))
-    local col = math.min(3, math.floor(screen_col / (cell + 1)) + 1)
-    return columns[col] and columns[col][pos[1] - 2], col
+    spans = view.render(buf, columns, config.width)
+    focus(target_row, target_col)
   end
   local function update(id, fn)
     local data, token, e = store.load(scope)
@@ -132,25 +127,31 @@ function M.open(scope, name)
       if task.id == id then
         fn(task, data.tasks, i)
         local ok, save_err = store.save(scope, data, token)
-        if not ok then notify(save_err) end
-        redraw(); return
+        if not ok then notify(save_err); return end
+        record = data
+        redraw(record, id)
+        return
       end
     end
-    notify("Task no longer exists."); redraw()
+    notify("Task no longer exists.")
+    record = data
+    redraw(record)
   end
   local function map(key, fn) vim.keymap.set("n", key, fn, { buffer = buf, silent = true }) end
   map("q", function() if vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end end)
   map("a", function() title_prompt("New task: ", "", function(title)
     local data, token, e = store.load(scope)
     if not data then notify(e); return end
-    data.tasks[#data.tasks + 1] = { id = vim.fn.sha256(title .. tostring(vim.uv.hrtime()) .. tostring(math.random())),
+    local id = vim.fn.sha256(title .. tostring(vim.uv.hrtime()) .. tostring(math.random()))
+    data.tasks[#data.tasks + 1] = { id = id,
       title = title, done = false, status = "todo", priority = "normal", created = os.time() }
     local ok, save_err = store.save(scope, data, token)
-    if not ok then notify(save_err) end
-    redraw()
+    if not ok then notify(save_err); return end
+    record = data
+    redraw(record, id)
   end) end)
   local function move(delta)
-    local task, col = selected()
+    local task = selected()
     if not task then return end
     local target = math.max(1, math.min(3, col + delta))
     update(task.id, function(item) item.status = states[target]; item.done = target == 3 end)
@@ -158,14 +159,14 @@ function M.open(scope, name)
   map("h", function() move(-1) end)
   map("l", function() move(1) end)
   local function change_column(delta)
-    local pos = vim.api.nvim_win_get_cursor(win)
-    local _, col = selected()
-    local target = ((col - 1 + delta) % 3) + 1
-    local bytecol = vim.fn.virtcol2col(win, pos[1], (target - 1) * (cell + 1) + 1)
-    vim.api.nvim_win_set_cursor(win, { pos[1], math.max(0, bytecol - 1) })
+    focus(row, ((col - 1 + delta) % 3) + 1)
   end
   map("<Tab>", function() change_column(1) end)
   map("<S-Tab>", function() change_column(-1) end)
+  map("j", function() focus(row + vim.v.count1, col) end)
+  map("k", function() focus(row - vim.v.count1, col) end)
+  map("<Down>", function() focus(row + vim.v.count1, col) end)
+  map("<Up>", function() focus(row - vim.v.count1, col) end)
   map("<CR>", function()
     local task = selected()
     if not task then return end
@@ -177,8 +178,37 @@ function M.open(scope, name)
       elseif choice == "Delete" then vim.ui.select({ "Cancel", "Delete task" }, { prompt = "Delete " .. task.title .. "?" }, function(value) if value == "Delete task" then update(task.id, function(_, list, index) table.remove(list, index) end) end end) end
     end)
   end)
-  redraw()
-  vim.api.nvim_win_set_cursor(win, { 3, 0 })
+  redraw(record)
+  api.nvim_create_autocmd("CursorMoved", {
+    buffer = buf,
+    callback = function()
+      local cursor = api.nvim_win_get_cursor(win)
+      local ranges = spans[cursor[1]]
+      if not ranges then return end
+      for index, range in ipairs(ranges) do
+        if cursor[2] >= range[1] and cursor[2] < range[2] then
+          local next_row = math.floor(cursor[1] / 3)
+          if next_row ~= row or index ~= col then focus(next_row, index) end
+          return
+        end
+      end
+    end,
+  })
+  local resize = api.nvim_create_autocmd("VimResized", {
+    callback = function()
+      if not api.nvim_win_is_valid(win) then return end
+      local next_config = view.window_config(name)
+      if next_config.width < 48 or next_config.height < 8 then return end
+      config = next_config
+      api.nvim_win_set_config(win, config)
+      local task = selected()
+      redraw(record, task and task.id)
+    end,
+  })
+  api.nvim_create_autocmd("BufWipeout", {
+    buffer = buf, once = true,
+    callback = function() api.nvim_del_autocmd(resize) end,
+  })
 end
 
 function M.setup()

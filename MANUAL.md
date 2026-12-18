@@ -203,8 +203,10 @@ folder. It starts with To do, In progress, and Done columns. Run `:ToDo`, type
 board matches, the board list opens. The dashboard's `d` or `:TodoBoards`
 always opens the list of boards.
 
-On a board, `a` adds a card; `Tab` / `Shift+Tab` selects a column, `j` / `k`
-move between rows, and `h` / `l` move the selected card between columns.
+Each colored column header shows its card count, and each card shows its
+priority. On a board, `a` adds a card, `Tab` / `Shift+Tab` selects a column,
+`j` / `k` move between rows, and `h` / `l` move the highlighted card between
+columns. The highlight follows the card when it moves.
 Enter opens card actions, including editing, priority, and deletion. Delete asks
 for confirmation. `q` closes the board. `Space f t` continues to find TODO
 comments in code. The TODO state directory is separate from configuration

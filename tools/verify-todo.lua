@@ -18,7 +18,8 @@ assert(store.save(scope, saved, saved_token))
 local ok, message = store.save(scope, list, saved_token)
 assert(not ok and message:find("changed elsewhere", 1, true), "stale write must be rejected")
 local old_input = vim.ui.input
-vim.ui.input = function(_, cb) cb("Second task") end
+local long_title = "日本語のタスク " .. string.rep("wide title ", 11) .. "wide title"
+vim.ui.input = function(_, cb) cb(long_title) end
 local manager = require("config.todo")
 local data, version = store.load(scope)
 data.name, data.root = "Sample", vim.fs.normalize(root)
@@ -28,11 +29,31 @@ vim.o.columns, vim.o.lines = 120, 40
 manager.open(scope, "Sample")
 local board = vim.api.nvim_get_current_buf()
 local heading = vim.api.nvim_buf_get_lines(board, 0, 1, false)[1]
-assert(heading:find("TO DO", 1, true) and heading:find("IN PROGRESS", 1, true) and heading:find("DONE", 1, true), "three board columns should appear")
+assert(heading:match("TO DO%s+0") and heading:match("IN PROGRESS%s+0") and heading:match("DONE%s+1"),
+  "three board columns should show their counts")
 vim.api.nvim_feedkeys("a", "xt", false)
 assert(#assert(store.load(scope)).tasks == 2, "board should add a task")
 vim.api.nvim_feedkeys("l", "xt", false)
 assert(assert(store.load(scope)).tasks[2].status == "doing", "board should move task to in progress")
+local win = vim.api.nvim_get_current_win()
+vim.o.columns = 54
+vim.api.nvim_exec_autocmds("VimResized", {})
+assert(vim.api.nvim_win_get_width(win) == 50, "board should fit a narrower terminal")
+for _, line in ipairs(vim.api.nvim_buf_get_lines(board, 0, -1, false)) do
+  assert(vim.fn.strdisplaywidth(line) <= 50, "wide characters must fit inside their card")
+end
+vim.api.nvim_feedkeys("l", "xt", false)
+local moved = assert(store.load(scope)).tasks[2]
+assert(moved.status == "done" and moved.title == long_title,
+  "selection should follow the card across moves and resizing: " .. vim.inspect(moved))
+local selection = vim.api.nvim_get_namespaces().TodoBoardSelection
+local marks = vim.api.nvim_buf_get_extmarks(board, selection, 0, -1, {})
+local cursor = vim.api.nvim_win_get_cursor(win)
+assert(#marks == 2 and marks[1][2] == cursor[1] - 1 and marks[1][3] == cursor[2],
+  "the highlight should cover both lines of the focused card")
+vim.api.nvim_feedkeys("k", "xt", false)
+vim.api.nvim_feedkeys("h", "xt", false)
+assert(assert(store.load(scope)).tasks[1].status == "doing", "row navigation should select a different card")
 vim.api.nvim_feedkeys("q", "xt", false)
 assert(not vim.api.nvim_buf_is_valid(board), "board should close")
 vim.ui.input = old_input
