@@ -3,11 +3,13 @@
 vim.opt.runtimepath:prepend(vim.fn.getcwd() .. "/nvim-code")
 local store = require("config.todo_store")
 local scope = "project:sample"
+local test_url = "https://docs.python.org/3/tutorial/?from=todo&ref=card"
 if arg[1] == "--verify-restart" then
   local card = assert(store.load(scope)).tasks[2]
   assert(card.status == "done" and card.steps[1].title == "Run validation")
   assert(card.steps[1].date == "2001-03-04" and not card.steps[1].done)
   assert(card.steps[2].date == "2000-02-29" and card.steps[2].done)
+  assert(#card.links == 1 and card.links[1].url == test_url, "the website should stay with the card after restart")
   return
 end
 local root = vim.fn.tempname()
@@ -81,18 +83,36 @@ assert(vim.api.nvim_get_current_line():find("2001-03-04 overdue", 1, true),
 local old_select = vim.ui.select
 vim.ui.select = function(_, _, cb) cb("Move up") end
 keys("<CR>")
+assert(vim.api.nvim_get_current_line():match("^01 %[%s%]"), "moving a step should update its number")
 vim.ui.select = function(_, _, cb) cb("Edit title") end
 input("Run validation", "<CR>")
 input("", "d")
 assert(not vim.api.nvim_get_current_line():find("2001-03-04", 1, true), "empty date input must clear a date")
 input("2001-03-04", "d")
 input("Temporary step", "a")
-vim.ui.select = function(options, _, cb) cb(vim.tbl_contains(options, "Cancel") and "Cancel" or "Delete step") end
-keys("<CR>")
+vim.ui.select = function(_, _, cb) cb("Cancel") end
+keys("<Del>")
 assert(#assert(store.load(scope)).tasks[2].steps == 3, "canceling deletion must keep the step")
 vim.ui.select = function(_, _, cb) cb("Delete step") end
-keys("<CR>")
+keys("<Del>")
 assert(#assert(store.load(scope)).tasks[2].steps == 2, "confirmed deletion should remove the step")
+vim.ui.select = function(items, _, cb) cb(items[#items]) end
+vim.ui.input = function(opts, cb)
+  cb(opts.prompt == "Website URL " and test_url or "Python tutorial")
+end
+keys("w")
+assert(assert(store.load(scope)).tasks[2].links[1].url == test_url, "added websites should be saved with the card")
+local old_open, old_system, opened = vim.ui.open, vim.system
+vim.ui.open = function(value) opened = value end
+vim.system = function(args, opts)
+  assert(args[1]:lower() == "powershell.exe" and not args[#args]:find(test_url, 1, true),
+    "Windows must pass the URL as data rather than embedding it in a command")
+  opened = opts.env.NVIM_TODO_WEBSITE_URL
+end
+vim.ui.select = function(items, _, cb) cb(items[1]) end
+keys("w")
+vim.ui.open, vim.system = old_open, old_system
+assert(opened == test_url, "the website picker must open the exact selected URL")
 vim.ui.select = old_select
 keys("q")
 assert(not vim.api.nvim_buf_is_valid(checklist) and vim.api.nvim_get_current_buf() == board,
@@ -123,6 +143,14 @@ assert(#marks == 2 and marks[1][2] == cursor[1] - 1 and marks[1][3] == cursor[2]
 vim.api.nvim_feedkeys("k", "xt", false)
 vim.api.nvim_feedkeys("h", "xt", false)
 assert(assert(store.load(scope)).tasks[1].status == "doing", "row navigation should select a different card")
+input("Temporary card", "a")
+vim.ui.select = function(_, _, cb) cb("Cancel") end
+keys("<Del>")
+assert(#assert(store.load(scope)).tasks == 3, "canceling card deletion must preserve it")
+vim.ui.select = function(_, _, cb) cb("Delete task") end
+keys("<Del>")
+vim.ui.select = old_select
+assert(#assert(store.load(scope)).tasks == 2, "confirmed card deletion should remove the selected card")
 vim.api.nvim_feedkeys("q", "xt", false)
 assert(not vim.api.nvim_buf_is_valid(board), "board should close")
 vim.ui.input = old_input

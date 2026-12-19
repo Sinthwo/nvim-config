@@ -1,5 +1,6 @@
 -- Local TODO records. A list is identified by a stable scope string.
 local M = {}
+local links = require("config.todo_links")
 local steps = require("config.todo_steps")
 local uv = vim.uv or vim.loop
 local limit = 2 * 1024 * 1024
@@ -34,6 +35,18 @@ local function valid_steps(items)
   return true
 end
 
+local function valid_links(items)
+  if items == nil then return true end
+  if not vim.islist(items) then return false end
+  for _, item in ipairs(items) do
+    if type(item) ~= "table" or type(item.label) ~= "string" or item.label == ""
+      or item.label:find("%c") or not links.valid_url(item.url) then
+      return false
+    end
+  end
+  return true
+end
+
 local function valid(record, scope)
   if type(record) ~= "table" or record.version ~= 1 or record.scope ~= scope or not vim.islist(record.tasks) then return false end
   if record.name ~= nil and (type(record.name) ~= "string" or record.name == "") then return false end
@@ -44,7 +57,7 @@ local function valid(record, scope)
       or type(task.title) ~= "string" or task.title == "" or task.title:find("[\r\n]")
       or type(task.done) ~= "boolean" or not ({ low = true, normal = true, high = true })[task.priority]
       or (task.status ~= nil and not ({ todo = true, doing = true, done = true })[task.status])
-      or type(task.created) ~= "number" or not valid_steps(task.steps) then return false end
+      or type(task.created) ~= "number" or not valid_steps(task.steps) or not valid_links(task.links) then return false end
     ids[task.id] = true
   end
   return true

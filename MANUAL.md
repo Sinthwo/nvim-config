@@ -220,7 +220,10 @@ highlighted and marked with `!`. Use `h` or `l` on the board to move the card
 to Done when ready.
 
 On the board, `m` opens card actions, including editing, priority, and deletion.
-Delete asks for confirmation. `q` closes the board. `Space f t` continues to find TODO
+Press Delete on the board to remove the selected card or inside a checklist to
+remove the selected step. Both ask for confirmation. Steps are numbered in
+checklist order. Press `w` in a card to open, add, or remove website links.
+`q` closes the board. `Space f t` continues to find TODO
 comments in code. The TODO state directory is separate from configuration
 backups; back it up separately to move boards to another computer.
 

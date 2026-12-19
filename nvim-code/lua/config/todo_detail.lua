@@ -2,6 +2,7 @@ local M = {}
 local api = vim.api
 local view = require("config.todo_view")
 local steps = require("config.todo_steps")
+local websites = require("config.todo_links")
 local ns = api.nvim_create_namespace("TodoChecklist")
 
 function M.open(task, update, prompt_title)
@@ -14,21 +15,23 @@ function M.open(task, update, prompt_title)
   vim.wo[win].linebreak = true
   vim.wo[win].cursorline = true
 
-  local items
+  local items, links
   local first_step = 4
 
   local function render(card, focus_id, fallback)
     if not api.nvim_win_is_valid(win) then return end
     items = card.steps or {}
+    links = card.links or {}
     local done = steps.progress(items)
     local today = os.date("%Y-%m-%d")
-    local lines = { card.title, ("%d/%d steps done · %s priority"):format(done, #items, card.priority), "" }
+    local summary = ("%d/%d steps done · %s priority · %d websites [w]"):format(done, #items, card.priority, #links)
+    local lines = { card.title, summary, "" }
     local colors = { [1] = "TodoBoardTitle", [2] = "TodoBoardHint" }
     local focus = math.max(1, math.min(fallback or 1, #items))
     for index, step in ipairs(items) do
       local overdue = step.date and step.date < today and not step.done
       local date = step.date and ("  " .. step.date .. (overdue and " overdue" or "")) or ""
-      lines[#lines + 1] = (step.done and "[x]" or "[ ]") .. date .. "  " .. step.title
+      lines[#lines + 1] = ("%02d %s%s  %s"):format(index, step.done and "[x]" or "[ ]", date, step.title)
       if step.done or overdue then
         colors[#lines] = overdue and "TodoBoardOverdue" or "TodoBoardMuted"
       end
@@ -80,6 +83,14 @@ function M.open(task, update, prompt_title)
     end)
   end
 
+  local function delete_step(step)
+    vim.ui.select({ "Cancel", "Delete step" }, { prompt = "Delete " .. step.title .. "?" }, function(answer)
+      if answer == "Delete step" then
+        change(step.id, function(list, index) table.remove(list, index) end)
+      end
+    end)
+  end
+
   local function map(key, action)
     vim.keymap.set("n", key, action, { buffer = buf, nowait = true, silent = true })
   end
@@ -106,6 +117,20 @@ function M.open(task, update, prompt_title)
     local step = selected()
     if step then edit_date(step) end
   end)
+  map("<Del>", function()
+    local step = selected()
+    if step then delete_step(step) end
+  end)
+  map("w", function()
+    local step = selected()
+    websites.pick(links, function(action)
+      local data = update(function(card)
+        if not card.links then card.links = {} end
+        return action(card.links)
+      end)
+      if data then render(data, step and step.id) end
+    end, prompt_title)
+  end)
   map("<CR>", function()
     local step = selected()
     if not step then return end
@@ -125,11 +150,7 @@ function M.open(task, update, prompt_title)
             list[index], list[target] = list[target], list[index]
           end)
         elseif choice == "Delete step" then
-          vim.ui.select({ "Cancel", "Delete step" }, { prompt = "Delete " .. step.title .. "?" }, function(answer)
-            if answer == "Delete step" then
-              change(step.id, function(list, index) table.remove(list, index) end)
-            end
-          end)
+          delete_step(step)
         end
       end)
   end)

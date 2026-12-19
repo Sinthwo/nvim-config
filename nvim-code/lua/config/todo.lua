@@ -171,6 +171,17 @@ function M.open(scope, name)
       require("config.todo_detail").open(task, function(action) return update(task.id, action) end, title_prompt)
     end
   end)
+  local function delete_card(task)
+    vim.ui.select({ "Cancel", "Delete task" }, { prompt = "Delete " .. task.title .. " and its checklist?" }, function(answer)
+      if answer == "Delete task" then
+        update(task.id, function(_, list, index) table.remove(list, index) end)
+      end
+    end)
+  end
+  map("<Del>", function()
+    local task = selected()
+    if task then delete_card(task) end
+  end)
   map("m", function()
     local task = selected()
     if not task then return end
@@ -179,7 +190,7 @@ function M.open(scope, name)
       if dest then update(task.id, function(item) item.status = dest; item.done = dest == "done" end)
       elseif choice == "Edit title" then title_prompt("Task title: ", task.title, function(value) update(task.id, function(item) item.title = value end) end)
       elseif choice == "Set priority" then vim.ui.select({ "high", "normal", "low" }, { prompt = "Priority" }, function(value) if value then update(task.id, function(item) item.priority = value end) end end)
-      elseif choice == "Delete" then vim.ui.select({ "Cancel", "Delete task" }, { prompt = "Delete " .. task.title .. "?" }, function(value) if value == "Delete task" then update(task.id, function(_, list, index) table.remove(list, index) end) end end) end
+      elseif choice == "Delete" then delete_card(task) end
     end)
   end)
   redraw(record)

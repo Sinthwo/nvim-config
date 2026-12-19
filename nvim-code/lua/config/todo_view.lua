@@ -51,10 +51,11 @@ end
 function M.window_config(name, details)
   local width = math.min(details and 82 or 128, vim.o.columns - 4)
   local height = math.min(30, vim.o.lines - 4)
-  local hint = width >= 57 and " a Add   Tab Column   h/l Move   Enter Card   m Menu   q Close "
-    or " a Add   Tab Col   h/l Move   q Close "
+  local hint = width >= 72 and " a Add   Tab Column   h/l Move   Enter Card   Del Delete   m Menu   q Close "
+    or " a Add  Tab Col  Enter  Del Delete  q Close "
   if details then
-    hint = " a Add   Space Toggle   d Date   Enter Menu   q Back "
+    hint = width >= 69 and " a Add  Space Check  d Date  w Websites  Del Delete  Enter Menu  q Back "
+      or " a Add  Space  d Date  w Web  Del Delete  q Back "
   end
   return {
     relative = "editor", style = "minimal", border = "rounded",
